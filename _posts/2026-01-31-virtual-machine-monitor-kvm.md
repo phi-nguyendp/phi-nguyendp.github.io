@@ -1348,7 +1348,7 @@ fn pulse_irq(vm_fd: BorrowedFd, irq: u32) -> Result<()> {
 {% endhighlight %}
 Chạy lại... vẫn im lặng y hệt. Ngắt được raise (không lỗi), nhưng chẳng có gì thay đổi.
 
-### `uart:unknown` - driver còn chưa nhận ra có UART
+### `uart:unknown` driver còn chưa nhận ra có UART
 Check tiếp bằng `/proc/interrupts` và `/proc/tty/driver/serial` (vẫn qua `/dev/kmsg`):
 {% highlight bash %}
 0: uart:unknown port:000003F8 irq:4
