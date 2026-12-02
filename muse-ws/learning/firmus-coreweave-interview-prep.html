@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Firmus and CoreWeave Interview Prep - Complete Teaching Guide</title>
+<style>
+@page{size:A4;margin:0}
+*{box-sizing:border-box;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+body{margin:0;font-family:'Liberation Sans','Noto Sans',sans-serif;color:#17202a;font-size:10pt;line-height:1.45}
+.page{min-height:297mm;padding:1.55cm 1.7cm 1.4cm;page-break-after:always;position:relative}
+.page:last-child{page-break-after:auto}
+h1{font-family:'Liberation Serif','Noto Serif',serif;font-size:30pt;line-height:1.05;margin:0 0 10pt;color:#0b2a4a}
+h2{font-family:'Liberation Serif','Noto Serif',serif;font-size:19pt;line-height:1.15;margin:0 0 8pt;color:#0b2a4a;border-bottom:2.5pt solid #0e7c6b;padding-bottom:5pt}
+h3{font-size:11pt;margin:10pt 0 4pt;color:#0b2a4a}
+h4{font-size:10pt;margin:8pt 0 3pt;color:#0e7c6b}
+p{margin:0 0 6pt} ul,ol{margin:3pt 0 7pt 14pt;padding:0} li{margin-bottom:3pt}
+small{font-size:8.5pt;color:#5a6b7a} .kicker{font-size:8.5pt;letter-spacing:1.6pt;text-transform:uppercase;color:#0e7c6b;font-weight:700;margin-bottom:8pt}
+.lead{font-size:12pt;line-height:1.5;color:#34495e}
+.callout{background:#eef7f5;border-left:4pt solid #0e7c6b;padding:8pt 10pt;margin:8pt 0}
+.warn{background:#fdf3e7;border-left:4pt solid #d98a1f;padding:8pt 10pt;margin:8pt 0}
+.say{background:#eef2f8;border-left:4pt solid #245a9c;padding:8pt 10pt;margin:8pt 0;font-style:italic}
+code{font-family:'Liberation Mono',monospace;font-size:8.7pt;background:#eef1f3;padding:1pt 3pt}
+pre{font-family:'Liberation Mono',monospace;font-size:8.2pt;line-height:1.35;background:#17202a;color:#eaf2f2;padding:9pt 10pt;white-space:pre-wrap;margin:6pt 0}
+pre code{background:none;color:inherit;padding:0}
+table{width:100%;border-collapse:collapse;margin:7pt 0;font-size:8.8pt}
+th{background:#0b2a4a;color:#fff;text-align:left;padding:5pt 6pt} td{border-bottom:.6pt solid #cfd8de;padding:5pt 6pt;vertical-align:top}
+tr:nth-child(even) td{background:#f4f7f8}
+.footer{position:absolute;bottom:1cm;left:1.7cm;right:1.7cm;font-size:8pt;color:#7a8a97;border-top:.6pt solid #d5dde2;padding-top:4pt;display:flex;justify-content:space-between}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12pt}
+.tag{display:inline-block;background:#0b2a4a;color:#fff;font-size:8pt;padding:2pt 7pt;border-radius:8pt;margin:0 3pt 4pt 0}
+.check li{margin-bottom:4pt}
+.toc li{margin-bottom:2pt;font-size:10pt;line-height:1.35}
+.num{font-size:22pt;color:#0e7c6b;font-weight:700}
+</style></head><body>
+
+<div class="page">
+<div class="kicker">Interview Teaching Guide &nbsp;|&nbsp; Singapore &nbsp;|&nbsp; November 2026</div>
+<h1>Firmus and<br>CoreWeave<br>Interview Prep</h1>
+<p class="lead">Scheduling, governing and operating GPU workloads on bare-metal Kubernetes - taught from the work you have already done at Shopee.</p>
+<div class="callout"><strong>One idea runs through all three roles:</strong> scarce, expensive, shared hardware must be admitted fairly, placed intelligently, isolated between tenants, and recovered when it fails. At Shopee you did that for CPUs, VMs, disk and network I/O. Firmus and CoreWeave do it for GPUs. Learn to say your work in their language - and learn the GPU parts honestly, at concept level.</div>
+<h3>Who this guide is for</h3>
+<p><strong>Nguyen Dinh Phi (Dinh)</strong> - Senior Software Engineer at Shopee, Singapore since April 2022. Go backend, Kubernetes operators and custom scheduling, containerd, QEMU/KVM virtualisation, VM lifecycle and live migration over thousands of VMs on bare metal. Earlier: ASM Pacific Technology, Compex Systems, Toshiba Software Development Vietnam. Open-source contributor to the Linux kernel and QEMU. Languages: Go, Rust, C/C++. No professional Python. Kubernetes experience is bare-metal / on-prem only - no public cloud.</p>
+<h3>What it covers</h3>
+<p><span class="tag">Firmus - Scheduler Builder</span><span class="tag">Firmus - Platform Engineer</span><span class="tag">CoreWeave - Staff Orchestration</span><span class="tag">etcd in depth</span><span class="tag">Kueue / Volcano / Ray / SUNK</span><span class="tag">GPU topology</span><span class="tag">vCluster</span><span class="tag">Cert rotation</span></p>
+<div class="warn"><strong>Honesty rule - read first.</strong> No verified first-hand interview reports were found for these roles. Sites titled "Firmus interview questions" are generated prep pages, not candidate reports. This guide is therefore built from the actual job advertisements, not from leaked questions. It never claims you have used GPU scheduling, Kueue, Volcano, Ray, Slurm or public cloud. Every gap chapter gives you a truthful answer that still shows transferable depth.</div>
+<p><small>Prepared 29 November 2026. Roles as advertised in November 2026. Check the live ad again the night before your interview - titles, scope and stage can change.</small></p>
+<div class="footer"><span>Firmus and CoreWeave Interview Prep</span><span>Cover</span></div>
+</div>
+<div class="page">
+<h2>How to use this guide in a few days</h2>
+<p class="lead">Do not read it cover to cover and hope. Work it in interview order: story first, design second, depth third.</p>
+<h3>The priority order</h3>
+<ol>
+<li><strong>Your 60-second story (Chapter 2).</strong> Practise it out loud until it is boring. Every technical answer should be able to start from it.</li>
+<li><strong>The scheduler whiteboard (Chapters 5-8, 20).</strong> Admission, queueing, gang scheduling, placement, preemption, failure. This is the Firmus builder interview and half the CoreWeave interview.</li>
+<li><strong>etcd and control-plane operations (Chapters 3-4, 17).</strong> This is the Firmus Platform Engineer interview. Raft, disk, backup/restore, upgrades, certificate rotation.</li>
+<li><strong>Concept fluency (Chapters 9-13).</strong> Kueue, Volcano, Ray, Slurm on Kubernetes (SUNK), GPU topology, vCluster. Learn what each thing <em>is</em>, its objects, and where it sits. Do not pretend you ran it.</li>
+<li><strong>Coding and behaviour (Chapters 19, 21-22).</strong> Go controller patterns, Staff-level leadership for CoreWeave, and exact English phrases for gaps and for "Why Firmus / Why CoreWeave / Why leave Shopee".</li>
+</ol>
+<h3>Contents</h3>
+<ol class="toc">
+<li>The three roles, decoded side by side</li>
+<li>Your Shopee story, in their language</li>
+<li>Kubernetes architecture - the parts they probe</li>
+<li>etcd in depth - bare-metal mastery</li>
+<li>How kube-scheduler really works</li>
+<li>Why the default scheduler breaks for AI/GPU</li>
+<li>Designing a custom scheduler</li>
+<li>Gang scheduling, fairness, quota and preemption</li>
+<li>Kueue in depth</li>
+<li>Volcano in depth</li>
+<li>Ray and KubeRay</li>
+<li>Slurm and SUNK</li>
+<li>GPU fundamentals and topology</li>
+<li>Controllers, operators, CRDs and admission</li>
+<li>Multi-tenancy and vCluster</li>
+<li>Networking, storage, CNI and CSI for AI</li>
+<li>Platform lifecycle: upgrades and cert rotation</li>
+<li>Observability, SLOs and capacity</li>
+<li>Go coding for these interviews</li>
+<li>Three worked system designs</li>
+<li>Behavioural, Staff leadership, English phrases</li>
+<li>Saying the gaps honestly - scripts</li>
+<li>Debugging playbooks for live questions</li>
+<li>Crash plan</li>
+<li>Mock Q&amp;A bank, cheatsheets, glossary</li>
+</ol>
+<div class="footer"><span>How to use this guide</span><span>2</span></div>
+</div>
+
+<div class="page">
+<h2>1. The three roles, decoded side by side</h2>
+<table>
+<tr><th style="width:22%"></th><th>Firmus: Senior AI Engineer (Kubernetes &amp; Customised Scheduler)</th><th>Firmus: Senior Kubernetes Platform Engineer</th><th>CoreWeave: Staff Software Engineer, AI Workload Orchestration</th></tr>
+<tr><td><strong>One line</strong></td><td>Core <em>builder</em> of the Model-to-Grid proprietary job scheduler for AI factories.</td><td><em>Operator-owner</em> of the Kubernetes estate every tenant runs on.</td><td><em>Technical leader</em> for Kubernetes-native orchestration strategy across large GPU clusters.</td></tr>
+<tr><td><strong>Location</strong></td><td>Singapore (also Australia options in the wider ad family)</td><td>Singapore or Australia; travel to Australian AI factory sites</td><td>Singapore, hybrid 2-3 days/week in office (Greenhouse job 4703122006, verified 27 Nov 2026)</td></tr>
+<tr><td><strong>Experience asked</strong></td><td>5+ years platform / distributed systems / SRE / cloud infra</td><td>8+ years, substantial production Kubernetes in a 24/7 environment</td><td>8+ years, distributed systems or cloud platforms</td></tr>
+<tr><td><strong>Build or operate?</strong></td><td>Build: scheduler, CRDs, controllers, webhooks, plugins, APIs, CLI</td><td>Operate and recover: fleet lifecycle, control planes, upgrades, tenants</td><td>Both, plus architecture ownership and cross-team influence</td></tr>
+<tr><td><strong>Signature topics</strong></td><td>Topology-aware placement, NVLink/NVSwitch, RDMA, fault domains, power/thermal</td><td>etcd, cert rotation, failed upgrades, corrupted resources, vCluster, CNI/CSI, GitOps</td><td>Kueue, Volcano, Ray, SUNK, fairness, preemption, quota, SLOs, capacity</td></tr>
+<tr><td><strong>Languages</strong></td><td>Go and/or Rust, plus Python/Bash</td><td>Automation / IaC: OpenTofu/Terraform, Ansible, Argo CD</td><td>Strong Go, large long-lived production systems</td></tr>
+</table>
+<p><strong>Interview consequence:</strong> the same company, Firmus, will ask two very different interviews. If your stage is with the AI &amp; Applications / Model-to-Grid team, expect design and building. If it is with Platform / Infrastructure, expect "the control plane is degrading at 3 a.m. - walk me through it". Ask your recruiter which role and which team, in those words, if you have not been told.</p>
+<div class="callout"><strong>Common ground - prepare once, use three times:</strong> scheduler internals, controller pattern, admission and quota, multi-tenant isolation, failure recovery, and a production story told well. That is about 70% of all three interviews.</div>
+<div class="footer"><span>1 &middot; The three roles decoded</span><span>3</span></div>
+</div>
+<div class="page">
+<h2>1b. What each company actually is</h2>
+<h3>Firmus Technologies</h3>
+<p>Australian-founded in 2019, a neocloud building liquid-cooled GPU "AI factories" and renting that capacity to AI companies, typically on long contracts. It is an NVIDIA Cloud and Engineering partner in Asia Pacific. Sites and build-out include Melbourne and Singapore, with a large Tasmania build-out (Project Southgate). Its pitch is <strong>"model to grid"</strong>: workload, compute, cooling, power and the electricity grid treated as one system, not separate layers. The scheduler role works on GPU systems including NVIDIA NVL72 GB300-scale deployments and future platforms named in the ad such as VR200, and aligns with NVIDIA DSX OS / AI Factory Blueprint ideas.</p>
+<h3>CoreWeave</h3>
+<p>Founded in 2017, listed on Nasdaq (CRWV) in March 2025, positioned as "The Essential Cloud for AI". A GPU cloud: large GPU clusters for training and inference, plus its SUNK platform (Slurm on Kubernetes). The Staff role's platform is described in the ad as a strategic complement to SUNK, underpinning training and inference across the CoreWeave cloud. Contact so far: recruiter Shawn Wong, Senior Talent Acquisition Partner, invited a 30-minute chat. The ad notes the role involves technology/source code subject to US export control laws and CoreWeave may ask limited information to assess that - expect the question, answer it factually, do not be surprised by it.</p>
+<h3>Why these roles fit a bare-metal engineer</h3>
+<ul>
+<li>Neither company hides the hardware behind a hyperscaler. Topology, fault domains, RDMA fabric health, power and thermals are <em>inputs</em> to scheduling - exactly the physical-awareness managed cloud removes.</li>
+<li>Your Shopee platform is also bare metal. Say so early: "I have never run this on EKS or GKE. My clusters are bare metal, so provisioning, etcd, networking and failure are my problem - not a provider's."</li>
+<li>That sentence turns your "no public cloud" gap into a qualification for these two employers specifically. It would not work at a cloud-consultancy. It works here.</li>
+</ul>
+<div class="warn"><strong>Do not over-claim the companies either.</strong> You do not need a market analysis. One accurate line on each company (above) plus one line on why its stage fits you is enough. Interviewers test engineering, not press releases.</div>
+<div class="footer"><span>1 &middot; The companies</span><span>4</span></div>
+</div>
+
+<div class="page">
+<h2>2. Your Shopee story, in their language</h2>
+<p class="lead">Your experience does not need inflating. It needs translating.</p>
+<table>
+<tr><th>What you did at Shopee</th><th>How Firmus / CoreWeave hear it</th></tr>
+<tr><td>Custom scheduling extensions</td><td>Admission, placement and prioritisation policy on shared infrastructure</td></tr>
+<tr><td>Kubernetes operators</td><td>Controller-based architecture, CRDs, reconciliation, lifecycle automation</td></tr>
+<tr><td>VM lifecycle and live migration, thousands of QEMU/KVM VMs</td><td>Long-lived workload lifecycle, placement, evacuation and failure recovery at scale</td></tr>
+<tr><td>VM disk and network I/O controls</td><td>Multi-tenant isolation, quota, noisy-neighbour mitigation</td></tr>
+<tr><td>Containerd runtime work</td><td>Node-level runtime internals, not just YAML</td></tr>
+<tr><td>Linux kernel and QEMU open-source work; your own Rust VMM with raw KVM ioctls that boots vmlinux</td><td>Systems depth below Kubernetes - hypervisor, kernel, device level</td></tr>
+</table>
+<h3>Your 60-second story - learn this shape</h3>
+<div class="say">"At Shopee, the default Kubernetes scheduler could not place and prioritise our workloads the way we needed on shared bare-metal infrastructure. So I built custom scheduling extensions - admission and placement rules that made sharing fairer and more predictable. In parallel I worked on VM lifecycle and live migration for thousands of QEMU/KVM VMs, and on disk and network I/O controls so one tenant could not starve another. That is the same shape of problem as a GPU job scheduler: fairness, placement and isolation on expensive shared hardware - just with GPUs instead of CPUs and VMs."</div>
+<p>Fill the brackets only with numbers you can defend. If you do not know a metric, use an observable result ("fewer failed placements", "less manual intervention") rather than inventing a percentage. An interviewer at Staff/Senior level will probe any number you state.</p>
+<div class="footer"><span>2 &middot; Your story</span><span>5</span></div>
+</div>
+<div class="page">
+<h2>2b. Your story bank - prepare five, use any two</h2>
+<p>Use STAR, tightly: <strong>Situation</strong> (one sentence), <strong>Task</strong> (what was yours), <strong>Action</strong> (what <em>you</em> did, technically), <strong>Result</strong> (what changed). Three minutes each, maximum. Prepare these five from your real work - do not borrow stories.</p>
+<ol>
+<li><strong>The scheduling story.</strong> Default scheduler limitation, your extension, the placement/fairness result. This is your lead story for both scheduler roles.</li>
+<li><strong>The isolation story.</strong> A noisy-neighbour / I/O contention problem, how you found it, the control you added, how you proved it worked.</li>
+<li><strong>The migration / lifecycle story.</strong> Live migration or VM lifecycle at scale: what can go wrong mid-move, how you made it safe, how you rolled back.</li>
+<li><strong>The "learned Kubernetes the hard way" story.</strong> Both Firmus preps flag this question. A production breakage where your first theory was wrong. Interviewers want the debugging path, not a hero ending.</li>
+<li><strong>The leadership story (CoreWeave Staff especially).</strong> A design you drove across teams: the disagreement, the options you wrote down, how the decision was made, what you would change. Staff is judged on influence without authority, not only on code.</li>
+</ol>
+<h3>Phrases that help a non-native speaker sound precise</h3>
+<ul>
+<li>"The constraint was..." / "The trade-off was..." / "We chose X over Y because..."</li>
+<li>"I owned the controller. Another team owned the node side."</li>
+<li>"I do not have that number, but I can tell you how we observed it."</li>
+<li>"Let me draw the flow first, then I will go into detail." - buys thinking time, legitimately.</li>
+<li>"Can I check my understanding of the question?" - always allowed. Use it instead of answering the wrong question confidently.</li>
+</ul>
+<div class="warn"><strong>Say "I", then credit the team.</strong> "I built" for your part, "we decided" for team decisions. Candidates who say only "we" sound like passengers; candidates who say only "I" sound difficult. Mix them deliberately.</div>
+<div class="footer"><span>2 &middot; Story bank</span><span>6</span></div>
+</div>
+
+<div class="page">
+<h2>3. Kubernetes architecture - the parts they probe</h2>
+<p class="lead">You will not be asked to list components. You will be asked what happens, step by step, when something is submitted, scheduled, or lost.</p>
+<h3>Control plane, in one flow</h3>
+<p><code>kubectl / client</code> -&gt; <strong>kube-apiserver</strong> (authentication, authorisation, admission, validation; the only component that talks to etcd) -&gt; <strong>etcd</strong> (state) -&gt; <strong>kube-scheduler</strong> (assigns Pods to nodes) and <strong>kube-controller-manager</strong> (reconciles desired vs actual) -&gt; <strong>kubelet</strong> on each node (runs Pods via the container runtime, e.g. containerd) -&gt; <strong>kube-proxy / CNI</strong> (networking). Cloud-controller-manager is largely absent on bare metal - another reason bare-metal operators own more.</p>
+<h3>Questions hidden inside that flow</h3>
+<ul>
+<li><strong>Declarative + reconciliation:</strong> you declare desired state; controllers loop forever driving actual state towards it. If a controller dies, work pauses, it does not corrupt - on restart it re-lists and resumes. Idempotency is what makes this safe.</li>
+<li><strong>Level-triggered, not edge-triggered:</strong> controllers react to <em>current state</em>, not to events they might have missed. "What if your controller misses a delete event?" - "It re-syncs on its periodic resync and on restart; the next reconcile sees the object gone."</li>
+<li><strong>API machinery:</strong> resources are versioned (<code>group/version/kind</code>), stored via the apiserver, watched efficiently with informers (shared caches fed by list-watch) instead of polling. Every serious controller you describe should use list-watch / informers, rate-limited workqueues, and leader election if it runs multiple replicas.</li>
+<li><strong>Finalizers and owner references:</strong> owner references drive garbage collection and cascade deletion; finalizers let your controller clean up external resources <em>before</em> an object disappears. A classic deep question - have one example ready.</li>
+<li><strong>Status vs spec, and status subresource:</strong> users write <code>spec</code> (desired); controllers write <code>status</code> (observed). Conditions in status are how mature CRDs report health.</li>
+</ul>
+<div class="footer"><span>3 &middot; Kubernetes architecture</span><span>7</span></div>
+</div>
+<div class="page">
+<h2>4. etcd in depth - what it is and why it rules the cluster</h2>
+<p class="lead">etcd is Kubernetes' memory: the single source of truth for the whole cluster. On cloud a provider hides it. On bare metal - Firmus, Shopee, most serious AI factories - you own it.</p>
+<h3>What it is</h3>
+<ul>
+<li>A distributed, strongly consistent key-value store. Key example: <code>/registry/pods/default/my-pod</code>. Value: the serialised object.</li>
+<li><strong>Only kube-apiserver talks to etcd directly.</strong> Scheduler, controllers and kubelet all go through the apiserver. Never let applications talk to etcd.</li>
+<li>It stores Pods, Deployments, Services, Secrets, ConfigMaps, Nodes, namespaces, CRDs - desired state plus reported status. It does <em>not</em> store images, logs, or metrics.</li>
+<li>Size reality: etcd holds metadata, not data-plane traffic. A cluster's etcd is normally megabytes to a few gigabytes - which is why its default size limit (below) surprises people.</li>
+</ul>
+<h3>Three features Kubernetes depends on</h3>
+<ul>
+<li><strong>Watch:</strong> controllers do not poll. They watch a key prefix and etcd pushes changes. This is the mechanism behind list-watch and informers.</li>
+<li><strong>Leases:</strong> keys with a time-to-live. Node heartbeats and leader election (scheduler, controller-manager) ride on leases. Lease expires, key disappears, the system reacts.</li>
+<li><strong>MVCC:</strong> multi-version concurrency control. Every change creates a new global <em>revision</em>. Old revisions remain until compaction, so a watcher can resume from an old revision without missing changes - and so a stale watch returns "revision too old / compacted" when it cannot.</li>
+</ul>
+<h3>The write path - memorise this sequence</h3>
+<pre>kubectl apply
+  -&gt; apiserver: authn, authz, admission, validation
+  -&gt; etcd leader: append to WAL, fsync to disk
+  -&gt; leader replicates to followers (Raft)
+  -&gt; majority ack = committed
+  -&gt; leader replies; apiserver returns success
+  -&gt; watchers are notified of the new revision</pre>
+<p>Every step after admission waits on disk and quorum. That is why etcd performance <em>is</em> apiserver performance, and apiserver performance is the whole cluster's responsiveness.</p>
+<div class="footer"><span>4 &middot; etcd - foundations</span><span>8</span></div>
+</div>
+
+<div class="page">
+<h2>4b. Raft, quorum and elections - say it precisely</h2>
+<h3>Raft in 60 seconds</h3>
+<p>etcd members run Raft to agree on a single ordered log of writes. One member is <strong>leader</strong>; all writes go through it. The leader appends the entry, replicates it to followers, and commits it only when a <strong>majority (quorum)</strong> has stored it. Followers that fall behind catch up from the log. If the leader stops heartbeating, followers hold an election - normally a new leader in about a second - using randomised election timeouts so members do not all campaign at once.</p>
+<table>
+<tr><th>Members</th><th>Quorum</th><th>Failures tolerated</th><th>Verdict</th></tr>
+<tr><td>1</td><td>1</td><td>0</td><td>Dev / test only</td></tr>
+<tr><td>2</td><td>2</td><td>0</td><td>Never - worse than 1 in practice</td></tr>
+<tr><td>3</td><td>2</td><td>1</td><td>Standard production choice</td></tr>
+<tr><td>4</td><td>3</td><td>1</td><td>Pointless - same tolerance as 3, more cost</td></tr>
+<tr><td>5</td><td>3</td><td>2</td><td>Very large / critical clusters</td></tr>
+<tr><td>7</td><td>4</td><td>3</td><td>Rare - slower writes, diminishing return</td></tr>
+</table>
+<h3>What quorum loss actually looks like</h3>
+<ul>
+<li>Existing Pods <strong>keep running</strong>. Data plane survives.</li>
+<li>Nothing can change: no creates, updates, deletes, scheduling or scaling. <code>kubectl</code> errors or hangs; the apiserver cannot write.</li>
+<li>Reads may still be served (including stale/serialisable reads depending on path), which confuses diagnosis - "I can <code>get pods</code> but nothing applies" is a classic quorum-loss symptom.</li>
+<li>A network partition splits the cluster: the majority side keeps accepting writes; the minority side cannot. That is Raft working as designed, not a bug - say exactly that if asked about split-brain. etcd cannot split-brain into two committed histories because a write needs a majority in one partition only.</li>
+</ul>
+<h3>Leader churn is a symptom, not a diagnosis</h3>
+<p>Metric: <code>etcd_server_leader_changes_seen_total</code>. Near zero is healthy. Frequent changes mean slow disk (leader misses heartbeats while blocked on fsync), network loss/latency between members, or clock problems. Keep clocks synchronised (NTP/chrony): Raft timing and lease expiry both assume roughly correct time.</p>
+<div class="footer"><span>4 &middot; etcd - Raft and quorum</span><span>9</span></div>
+</div>
+<div class="page">
+<h2>4c. Disk is destiny: performance on bare metal</h2>
+<div class="callout"><strong>The number one bare-metal etcd rule:</strong> etcd is disk-bound because every committed write is fsync'd to the write-ahead log (WAL) first. Slow disk = slow commits = slow apiserver = a slow, flapping cluster.</div>
+<h3>Rules you should be able to recite</h3>
+<ul>
+<li><strong>SSD/NVMe only. Never HDD</strong> for a production etcd.</li>
+<li><strong>Dedicated disk / volume for etcd.</strong> Do not share it with the OS, containerd image store, kubelet or log shipping. Container image pulls are bursty writers - they will steal your fsync latency.</li>
+<li><strong>Low latency between members:</strong> same site, ideally same rack row; keep round-trip well under 10 ms, ideally 1-2 ms. Never stretch one etcd cluster across distant sites - use separate clusters instead.</li>
+<li><strong>Spread members across failure domains:</strong> different hosts, racks and power where possible. Three members on one host or one PDU is one member, operationally.</li>
+<li><strong>Watch the right metrics:</strong> <code>etcd_disk_backend_commit_duration_seconds</code> and <code>etcd_disk_wal_fsync_duration_seconds</code>. p99 backend commit should be under ~10 ms. Sustained 50-100 ms means the disk or its contention is your incident.</li>
+<li>Also watch: database size, proposal failures, leader changes, and <code>etcd_server_proposals_pending</code> backing up.</li>
+</ul>
+<h3>Stacked vs external etcd</h3>
+<table>
+<tr><th></th><th>Stacked (kubeadm default)</th><th>External</th></tr>
+<tr><td>Layout</td><td>etcd as a static Pod on each control-plane node</td><td>etcd on its own dedicated machines</td></tr>
+<tr><td>Pros</td><td>Fewer machines, simple setup and upgrade</td><td>Control-plane loss does not also lose an etcd member; independent scaling/repair</td></tr>
+<tr><td>Cons</td><td>Losing a control-plane node loses both roles at once</td><td>More machines, certs and lifecycle to own</td></tr>
+<tr><td>Use when</td><td>Most clusters - start here</td><td>Large, critical, or multi-cluster fleets (Firmus-scale)</td></tr>
+</table>
+<p><strong>Ports and exposure:</strong> 2379 client (apiserver), 2380 peer. Mutual TLS both ways. kubeadm certs live in <code>/etc/kubernetes/pki/etcd/</code>. Never expose 2379 beyond the control plane - it is effectively root over the cluster.</p>
+<div class="footer"><span>4 &middot; etcd - performance and topology</span><span>10</span></div>
+</div>
+
+<div class="page">
+<h2>4d. Day-to-day etcd operations</h2>
+<h3>Backup - non-negotiable</h3>
+<pre>export ETCDCTL_API=3
+etcdctl snapshot save /backup/etcd-$(date +%F).db \
+  --endpoints=https://127.0.0.1:2379 \
+  --cacert=/etc/kubernetes/pki/etcd/ca.crt \
+  --cert=/etc/kubernetes/pki/etcd/server.crt \
+  --key=/etc/kubernetes/pki/etcd/server.key
+etcdctl snapshot status /backup/etcd-$(date +%F).db</pre>
+<p>Snapshot regularly, always before an upgrade or risky change, store it <em>off</em> the etcd machines, and practise restoring it. A backup never test-restored is a hope, not a backup - say this sentence in the Platform interview.</p>
+<h3>Restore - the shape, not blind commands</h3>
+<ol>
+<li>Stop etcd / the control plane on the affected members.</li>
+<li>Restore the snapshot into a <em>new, empty</em> data directory with a new cluster token/member identity as appropriate - do not overwrite a live data directory.</li>
+<li>Start one restored member, verify health and data.</li>
+<li>Re-add the other members as fresh members (<code>member add</code>, then start them with the returned configuration) and let them replicate. Do not copy a live data directory between members.</li>
+</ol>
+<h3>Size, compaction and defragmentation</h3>
+<ul>
+<li>Default backend size limit is <strong>2 GiB</strong> (<code>--quota-backend-bytes</code>; can be raised cautiously, commonly to 8 GiB). Exceed it and etcd raises the <strong>NOSPACE</strong> alarm and rejects writes - the cluster freezes while looking "up".</li>
+<li><strong>Compaction</strong> discards old MVCC revisions: <code>etcdctl compact &lt;revision&gt;</code>. Kubernetes etcd normally auto-compacts - know that manual compaction exists and why.</li>
+<li>Compaction frees logical space but does <em>not</em> shrink the file. <strong>Defrag</strong> does: <code>etcdctl defrag</code>, one member at a time, leader last, because defrag blocks that member briefly.</li>
+<li>After clearing a NOSPACE alarm: compact, defrag each member, then <code>alarm disarm</code>. Forgetting the disarm step is the classic trap.</li>
+<li>Prevention: do not store large Secrets/ConfigMaps, do not retain Events forever, watch DB size trend, not just the alarm.</li>
+</ul>
+<div class="footer"><span>4 &middot; etcd - backup, restore, compaction</span><span>11</span></div>
+</div>
+<div class="page">
+<h2>4e. etcd failure drills and interview answers</h2>
+<h3>Health check - know it cold</h3>
+<pre>etcdctl endpoint health   # per member: healthy / unavailable
+etcdctl endpoint status -w table  # leader, revision, DB size
+etcdctl member list       # members, peer URLs, learner vs voting
+etcdctl alarm list        # NOSPACE and friends</pre>
+<h3>Five scenarios - walk through each out loud</h3>
+<ol>
+<li><strong>One member down (3-member cluster):</strong> cluster still works (quorum 2). Diagnose the member; if the host is dead, <code>member remove</code> it, provision a replacement, <code>member add</code>, start etcd with the new peer config. Do not leave a dead member listed for weeks - it slows reconfiguration and misleads everyone.</li>
+<li><strong>Quorum lost (2 of 3 down):</strong> workloads run, control plane is frozen. Bring members back if you can; if not, restore from snapshot onto a fresh member set. Communicate: "data plane up, control plane down" is the precise status line.</li>
+<li><strong>Slow disk / high commit latency:</strong> check commit and WAL fsync p99, check what else writes to that disk, check for a failing device. Mitigate contention, replace the device/member - do not "tune" your way past dying hardware.</li>
+<li><strong>NOSPACE:</strong> compact, defrag (one by one, leader last), disarm the alarm, then fix the cause (object bloat, Event retention, quota too small for a genuinely grown cluster).</li>
+<li><strong>Certificate expired (see also Chapter 17):</strong> apiserver cannot talk to etcd, or members cannot talk to each other. Identify <em>which</em> cert (client, peer, apiserver-etcd-client), renew/rotate it in a rolling, verified way - never rotate all members at once blind.</li>
+</ol>
+<h3>Upgrades</h3>
+<p>etcd version is tied to the Kubernetes version's supported matrix. Back up first, upgrade one member at a time, verify health and leader after each, and do not skip major versions. A learner member (non-voting) is how etcd safely adds a member that must catch up before it can vote - a good detail to drop in.</p>
+<div class="say">"etcd failure is rarely etcd's fault. In my experience the causes are disk, network, or a certificate - in that order. I check health, leader changes and commit latency before I touch anything."</div>
+<p><small>Adapt the last line to your own true experience. The structure - symptom, three causes in order, checks before changes - is what they are scoring.</small></p>
+<div class="footer"><span>4 &middot; etcd - failure drills</span><span>12</span></div>
+</div>
+
+<div class="page">
+<h2>5. How kube-scheduler really works</h2>
+<p class="lead">One Pod at a time, through a pipeline. Everything custom - Firmus, CoreWeave, your Shopee work - is a reaction to that sentence.</p>
+<h3>The scheduling cycle and binding cycle</h3>
+<ol>
+<li><strong>Queue:</strong> unscheduled Pods wait in internal queues (active / backoff / unschedulable), ordered largely by priority and arrival. Pods that fail scheduling back off and retry - they are not re-tried in a hot loop.</li>
+<li><strong>Filter (Feasible):</strong> for one Pod, eliminate every node that cannot run it: insufficient CPU/memory/GPU, taints not tolerated, affinity/anti-affinity, topology constraints, volume constraints, port conflicts. Plugins: <code>NodeResourcesFit</code>, <code>TaintToleration</code>, <code>NodeAffinity</code>, <code>VolumeBinding</code>, and others.</li>
+<li><strong>Score:</strong> rank surviving nodes 0-100 per scoring plugin, combine weighted scores. Plugins consider resource balance, image locality, topology spread, affinity.</li>
+<li><strong>Reserve / Permit:</strong> reserve resources for the chosen node; Permit can delay or reject (used by gang/co-scheduling style plugins to wait for the rest of the group).</li>
+<li><strong>Bind (binding cycle, runs concurrently):</strong> set <code>pod.spec.nodeName</code> via the apiserver. Only then does kubelet see and start the Pod.</li>
+</ol>
+<h3>The Scheduling Framework - name its extension points</h3>
+<p><code>PreFilter -&gt; Filter -&gt; PostFilter -&gt; PreScore -&gt; Score -&gt; NormalizeScore -&gt; Reserve -&gt; Permit -&gt; PreBind -&gt; Bind -&gt; PostBind</code>. <code>PostFilter</code> is where preemption is triggered when no node passes Filter. You extend the default scheduler by writing <strong>plugins</strong> at these points and configuring <strong>scheduler profiles</strong> (<code>KubeSchedulerConfiguration</code>) - multiple profiles can run in one scheduler binary, selected by <code>pod.spec.schedulerName</code>.</p>
+<h3>Three ways to customise - know the trade-offs</h3>
+<table>
+<tr><th>Approach</th><th>How</th><th>Trade-off</th></tr>
+<tr><td>Scheduling Framework plugins</td><td>In-tree or out-of-tree Go plugins in kube-scheduler</td><td>Native, performant; upgrade coupling to Kubernetes versions</td></tr>
+<tr><td>Separate custom scheduler</td><td>Your own controller watches Pods with your <code>schedulerName</code> and binds them</td><td>Full control (Firmus proprietary scheduler territory); you own correctness</td></tr>
+<tr><td>Scheduler extender (legacy)</td><td>HTTP webhook called for Filter/Score</td><td>Easy, slow, limited; legacy - mention only to dismiss it</td></tr>
+</table>
+<div class="footer"><span>5 &middot; kube-scheduler internals</span><span>13</span></div>
+</div>
+<div class="page">
+<h2>5b. Scheduling details interviewers actually probe</h2>
+<h3>Assumed Pods and the scheduler cache</h3>
+<p>The scheduler does not wait for the apiserver/kubelet round-trip before scheduling the next Pod. It <em>assumes</em> a Pod onto a node in its internal cache when it binds it, so the next Pod's Filter step already sees those resources as used. If binding fails, the assumption expires. Without this, rapid scheduling would double-book nodes. This is a favourite deep question - answer it in those terms.</p>
+<h3>Preemption, precisely</h3>
+<ul>
+<li>Triggered when a higher-priority Pod cannot be placed. The scheduler nominates a node, chooses lower-priority <em>victims</em> whose removal would make the Pod fit, and evicts them - respecting PodDisruptionBudgets as far as possible and grace periods.</li>
+<li><code>PriorityClass</code> value decides who preempts whom. Preemption is not free: victims may be someone else's important work, which is why AI platforms layer quota and queue policy <em>above</em> raw priority (Chapters 8-10).</li>
+<li><code>pod.spec.nominatedNodeName</code> signals a Pod is waiting on preemption for a specific node.</li>
+</ul>
+<h3>Resource model</h3>
+<ul>
+<li><strong>Requests</strong> drive scheduling (guaranteed consideration); <strong>limits</strong> drive runtime enforcement (cgroups). Overcommit comes from requests summing below node capacity while actual use varies.</li>
+<li><strong>Extended resources:</strong> devices like GPUs are advertised by device plugins as integer resources, e.g. <code>nvidia.com/gpu: 8</code>. The default scheduler can count them - it cannot understand their topology, sharing, or health beyond that count (Chapter 6).</li>
+<li><strong>Dynamic Resource Allocation (DRA):</strong> the newer, structured way to request and allocate devices (ResourceClaim / ResourceSlice) with richer attributes than the device-plugin count model. Know it exists, what problem it solves, and that GPU allocation is moving this way. Do not claim production DRA experience if you do not have it.</li>
+<li><strong>Topology Manager, CPU Manager, NUMA:</strong> node-level alignment of CPUs, memory and devices for latency-sensitive work. Relevant when a GPU job also needs pinned CPUs and local memory.</li>
+</ul>
+<h3>Common failure language</h3>
+<p><code>0/10 nodes are available: 3 Insufficient nvidia.com/gpu, 4 node(s) had untolerated taint, 3 Insufficient cpu.</code> - learn to read a <code>FailedScheduling</code> event line by line and say which constraint eliminated what. Chapter 23 turns this into a full playbook.</p>
+<div class="footer"><span>5 &middot; Scheduling details</span><span>14</span></div>
+</div>
+
+<div class="page">
+<h2>6. Why the default scheduler breaks for AI/GPU</h2>
+<p class="lead">This is the founding question of both companies' platforms. Answer it as a list of structural limits, not as "it is not optimised".</p>
+<ol>
+<li><strong>One Pod at a time; no gang scheduling.</strong> A distributed training job may need 64 Pods, all at once, or it cannot start. The default scheduler places them independently: 40 may land, 24 pend, the 40 hold expensive GPUs doing nothing - or worse, deadlock against another job doing the same. (Chapter 8.)</li>
+<li><strong>No queueing or admission policy.</strong> There is no built-in concept of "this team's job waits until its quota is free". Pods contend directly. Fairness between tenants, borrowing, and preemption policy have to be layered on (Kueue, Volcano).</li>
+<li><strong>GPUs are just a number.</strong> It counts <code>nvidia.com/gpu</code>. It does not know NVLink/NVSwitch topology, which GPUs are tightly connected, GPU health, MIG partitioning, or that a job's all-reduce traffic will collapse if its workers are scattered across racks.</li>
+<li><strong>No AI-factory awareness.</strong> Firmus's ad lists it explicitly: fault domains, RDMA/fabric health, storage locality and throughput, workload characteristics, capacity, <em>power and thermal state</em>, and maintenance activity. None of these are inputs to the default scheduler.</li>
+<li><strong>No job lifecycle.</strong> Kubernetes schedules Pods, not jobs with checkpoints, elastic scaling of workers, or "resume the whole training run from the last checkpoint on different nodes". That lifecycle belongs to an orchestration layer above the scheduler.</li>
+<li><strong>Fragmentation.</strong> Independent placement scatters free GPUs: plenty of GPUs free in total, none in a usable, connected group. AI placement must defragment and consolidate deliberately.</li>
+<li><strong>Long, expensive, preemptible work.</strong> Training runs for days and costs enormously. Naive preemption or node loss without checkpoint-aware recovery wastes that spend. Policy about <em>who</em> may be preempted, and how work resumes, is a product decision, not a scheduler default.</li>
+</ol>
+<div class="say">"The default scheduler is a good Pod placer. An AI factory needs a job governor: admission, queueing, gang placement, topology, fairness and recovery. That layer is the product at both Firmus and CoreWeave."</div>
+<div class="footer"><span>6 &middot; Why default scheduling breaks for AI</span><span>15</span></div>
+</div>
+<div class="page">
+<h2>7. Designing a custom scheduler - the whiteboard flow</h2>
+<p class="lead">Draw these five boxes in order, then talk failure and fairness. This order works for Firmus, for CoreWeave, and for almost any "design a GPU scheduler" prompt.</p>
+<h3>1. Admission</h3>
+<ul><li>Who may submit? Authentication, tenant/namespace, policy (admission webhook validates the job CRD: sane GPU request, checkpoint config present, priority class allowed).</li>
+<li>Quota check: does this tenant have capacity - now, or after queueing? Reject early with a clear reason rather than letting Pods pend forever.</li></ul>
+<h3>2. Queueing</h3>
+<ul><li>Jobs wait as <em>jobs</em>, not as half-started Pods. Priorities within a tenant, fairness between tenants, borrowing of idle quota, and a visible queue position/reason.</li></ul>
+<h3>3. Placement</h3>
+<ul><li>When a job reaches the front and capacity exists, place its whole group: Filter on GPU count/type, health, topology domain, RDMA fabric, storage locality, power/thermal headroom, maintenance cordons; Score for consolidation (pack tightly to reduce fragmentation) vs spread (fault tolerance) - training usually packs within a topology domain.</li></ul>
+<h3>4. Execution and lifecycle</h3>
+<ul><li>Create the workload (Job / RayCluster / custom CRD), monitor progress, collect metrics, handle elastic changes, enforce runtime policy, record why every decision was made (observability is part of the design, not an afterthought).</li></ul>
+<h3>5. Preemption and recovery</h3>
+<ul><li>Who can be preempted (lower priority, over-borrowed quota), with what grace, and how does the victim resume - from checkpoint, automatically resubmitted at what queue position?</li>
+<li>Node/GPU failure mid-training: detect (node conditions, GPU health signals), cordon, reschedule the group, resume from last checkpoint. State your checkpoint assumption explicitly - without checkpoints, gang rescheduling restarts the job from zero.</li></ul>
+<div class="callout"><strong>Implementation choice - say it unprompted:</strong> "I would not fork kube-scheduler first. I would build admission/queueing as a controller over CRDs (the Kueue pattern), use Scheduling Framework plugins for topology-aware Filter/Score, and only own a fully separate scheduler if the policy could not be expressed that way - because owning binding means owning correctness under races, upgrades and partial failure."</div>
+<div class="footer"><span>7 &middot; Custom scheduler design</span><span>16</span></div>
+</div>
+
+<div class="page">
+<h2>8. Gang, fairness, quota and preemption - in depth</h2>
+<h3>Gang scheduling</h3>
+<p><strong>Definition:</strong> a group of Pods is scheduled all-or-nothing: either enough resources exist for the minimum the job needs to be useful, or none of the group starts. This prevents partial allocation - expensive GPUs held by workers waiting forever for peers that will never fit.</p>
+<ul>
+<li>Key parameter: <code>minAvailable</code> / <code>minMember</code> - the smallest group that may start. Elastic jobs can start at the minimum and grow.</li>
+<li>Mechanisms: Kueue admits the <em>workload</em> only when its full quota reservation fits (Pods are created/unsuspended after admission); Volcano schedules PodGroups with <code>minMember</code>; co-scheduling plugins use Permit to hold Pods until the gang is complete.</li>
+<li>Failure mode to name: gang scheduling can <em>reduce</em> utilisation if gangs are large and the cluster is fragmented - hence consolidation, reservation and backfill (below).</li>
+</ul>
+<h3>Fairness and quota</h3>
+<ul>
+<li><strong>Quota:</strong> a tenant's guaranteed share (e.g. 128 GPUs) and a ceiling. Guarantees prevent starvation; ceilings prevent monopoly.</li>
+<li><strong>Borrowing:</strong> idle guaranteed quota may be lent to others - but borrowed capacity is <em>reclaimable</em>. When the owner returns, borrowers are preempted. This single idea raises utilisation without breaking guarantees; be able to explain it with one numeric example.</li>
+<li><strong>Fair sharing / dominant resource fairness:</strong> when contended, allocate so no tenant can improve its share without hurting a tenant with an equal-or-smaller share. In practice: weighted shares, usage accounting over time (a tenant that just ran a huge job goes to the back), and cohort-level sharing between related queues.</li>
+<li><strong>Backfill:</strong> small, short jobs may use gaps that a large gang is waiting on, if they will finish (or can be preempted) before the gang needs the capacity. Classic HPC technique - Slurm does this, and it impresses in both interviews.</li>
+</ul>
+<h3>Preemption policy - the questions to ask before designing</h3>
+<p>Who may preempt whom? Within a tenant or across tenants? Only borrowed capacity, or also guaranteed? What grace/checkpoint warning does the victim get? Where does the victim re-queue, and does it keep its waiting time? A design without these answers is incomplete - interviewers know it.</p>
+<div class="footer"><span>8 &middot; Gang, fairness, quota, preemption</span><span>17</span></div>
+</div>
+<div class="page">
+<h2>9. Kueue in depth - CoreWeave's named framework</h2>
+<p class="lead">Kueue is a Kubernetes-native job queueing system. It decides <em>when</em> a job may start. kube-scheduler still decides <em>where</em> its Pods go.</p>
+<h3>The one-sentence model</h3>
+<p>Kueue manages quotas and admission for batch workloads: a job waits, is admitted when its queue's quota allows, or is preempted when quota must be reclaimed. Jobs are typically created <strong>suspended</strong>; Kueue unsuspends them on admission, which is what triggers Pod creation - giving effective gang behaviour at the job level.</p>
+<h3>Its objects - learn these names</h3>
+<table>
+<tr><th>Object</th><th>Meaning</th></tr>
+<tr><td><code>Workload</code></td><td>The unit Kueue admits: a job's resource request (Pods sets, counts, flavours)</td></tr>
+<tr><td><code>LocalQueue</code></td><td>Namespaced queue belonging to a tenant/team; points to a ClusterQueue</td></tr>
+<tr><td><code>ClusterQueue</code></td><td>Cluster-scoped queue: quotas, flavours, fairness, preemption and borrowing policy for a cohort</td></tr>
+<tr><td><code>ResourceFlavor</code></td><td>A flavour of resource: e.g. a GPU type / node pool, with labels, taints and quota per flavour</td></tr>
+<tr><td><code>Cohort</code></td><td>A group of ClusterQueues that may borrow quota from each other</td></tr>
+</table>
+<h3>Concepts to be able to explain</h3>
+<ul>
+<li><strong>Quota, lending and borrowing limits:</strong> nominal quota, how much a queue may borrow from its cohort, and how much it lends. Reclaim: when a lender needs its quota back, borrowing workloads using it can be preempted/evicted.</li>
+<li><strong>Preemption in Kueue:</strong> within a ClusterQueue (lower priority first) and within a cohort (reclaim borrowed quota). Policies are explicit - "never", "lower priority", "any" style choices per target.</li>
+<li><strong>Flavours and topology:</strong> a Workload may fit flavour A (e.g. GB300 nodes) or B; Kueue tries flavours in order. Topology-aware scheduling support reasons about placing a workload's Pods within topology domains rather than scattered.</li>
+<li><strong>Integrations:</strong> Kubernetes Job, JobSet, RayJob/RayCluster (via KubeRay), MPI, PyTorch/Training Operator jobs, plain Pods/Pod groups. Multi-cluster dispatch exists via MultiKueue.</li>
+<li><strong>ProvisioningRequest:</strong> Kueue can signal cluster-autoscaling systems that capacity is needed for a pending workload, and hold admission until capacity is provisioned.</li>
+</ul>
+<div class="say">"I have not run Kueue in production. I understand its model - Workload, LocalQueue, ClusterQueue, ResourceFlavor, cohorts and borrowing - and it maps to the admission and fairness work I did at Shopee, where the policy lived in our own extensions."</div>
+<div class="footer"><span>9 &middot; Kueue</span><span>18</span></div>
+</div>
+
+<div class="page">
+<h2>10. Volcano in depth - the batch scheduler</h2>
+<p class="lead">Volcano is a full batch scheduling system <em>on</em> Kubernetes: it replaces/augments kube-scheduler for batch and AI jobs rather than only gating admission.</p>
+<h3>Its objects and parts</h3>
+<table>
+<tr><th>Piece</th><th>Meaning</th></tr>
+<tr><td><code>Volcano Job (vcjob)</code></td><td>Batch job made of tasks with policies (restart, abort, completion)</td></tr>
+<tr><td><code>PodGroup</code></td><td>The gang unit: group of Pods with <code>minMember</code>, queue, priority</td></tr>
+<tr><td><code>Queue</code></td><td>Weighted queue with capability (hard max) and deserved/guarantee style sharing</td></tr>
+<tr><td>Scheduler plugins</td><td>Gang, priority, DRF/proportion fairness, node ordering, binpack, topology/network-aware plugins</td></tr>
+<tr><td>Actions</td><td>Allocate, preempt, reclaim, backfill - the scheduler's decision loop</td></tr>
+</table>
+<h3>Kueue vs Volcano - the comparison they want</h3>
+<table>
+<tr><th></th><th>Kueue</th><th>Volcano</th></tr>
+<tr><td>Layer</td><td>Admission / queueing / quota <em>above</em> kube-scheduler</td><td>Batch <em>scheduler</em> itself, plus job abstraction</td></tr>
+<tr><td>Placement</td><td>kube-scheduler still places Pods</td><td>Volcano scheduler places Pods (gang, topology plugins)</td></tr>
+<tr><td>Strength</td><td>Clean quota/fairness/multi-tenancy, composes with default scheduler and autoscaling</td><td>Deep batch semantics, gang + job lifecycle in one system, HPC heritage</td></tr>
+<tr><td>Choose it when</td><td>You want governance without replacing the scheduler</td><td>You want one batch system owning queue, gang and placement</td></tr>
+</table>
+<p>They can also be combined in some stacks, and both integrate with KubeRay. The mature answer is not "X is better" - it is "which layer owns which decision in your architecture, and who owns placement races". CoreWeave's ad names both plus Ray, which tells you its platform compares/combines tools rather than betting the interview on one logo.</p>
+<h3>Also know: JobSet and the plain Job</h3>
+<p><code>batch/v1 Job</code> runs Pods to completion with parallelism/completions - no gang, no queue. <strong>JobSet</strong> groups multiple Jobs (e.g. leader + workers, different Pod templates) with replicated jobs, failure policies and exclusive topology placement - the modern native substrate many training submissions are built on, often admitted by Kueue.</p>
+<div class="footer"><span>10 &middot; Volcano</span><span>19</span></div>
+</div>
+<div class="page">
+<h2>11. Ray and KubeRay - what problem, what objects</h2>
+<p class="lead">Ray is a distributed computing framework for Python/AI workloads. On Kubernetes, KubeRay is the operator that runs it. CoreWeave names Ray because customers submit Ray workloads, not only raw Jobs.</p>
+<h3>Ray in one paragraph</h3>
+<p>A Ray program distributes tasks and actors across a <strong>Ray cluster</strong>: one <strong>head node</strong> (scheduling, the Global Control Store) plus <strong>worker nodes</strong>. Ray has its own internal scheduler for tasks/actors <em>inside</em> the cluster. Libraries above it: Ray Train (distributed training), Ray Data, Ray Serve (inference serving), Ray Tune (hyperparameter search). Key interview insight: there are <em>two</em> scheduling layers - Kubernetes/Kueue/Volcano place the Ray cluster's Pods; Ray then places tasks inside that allocation. Confusing the two layers is the common candidate error.</p>
+<h3>KubeRay objects</h3>
+<table>
+<tr><th>Object</th><th>Meaning</th></tr>
+<tr><td><code>RayCluster</code></td><td>Declares head + worker groups; the operator creates and manages the Pods</td></tr>
+<tr><td><code>RayJob</code></td><td>Submits a job to a (new or existing) RayCluster, tracks it to completion, can clean up after</td></tr>
+<tr><td><code>RayService</code></td><td>Serving deployment with rolling upgrade of the underlying RayCluster</td></tr>
+</table>
+<ul>
+<li><strong>Autoscaling:</strong> Ray's autoscaler can request more/fewer worker Pods from KubeRay based on task demand - interacting with gang/admission: an autoscaling RayJob's minimum replicas are what gang admission must guarantee.</li>
+<li><strong>With Kueue:</strong> Kueue admits RayJob/RayCluster workloads as units (suspended until quota fits), giving gang semantics for the whole Ray cluster.</li>
+<li><strong>With Volcano:</strong> KubeRay can be configured with Volcano as its batch scheduler, so RayCluster Pods are gang-scheduled via PodGroups.</li>
+<li><strong>Fault tolerance:</strong> head node loss is severe (GCS fault tolerance with external storage exists for recovery); worker loss is absorbed by task retries - a good nuance if asked about Ray failure.</li>
+</ul>
+<div class="say">"I have not operated Ray. My understanding is at architecture level: KubeRay runs RayCluster/RayJob/RayService, Kubernetes-layer tools admit and place the cluster, and Ray schedules tasks inside it. I would learn the operational side on the job, as I did with containerd internals at Shopee."</div>
+<div class="footer"><span>11 &middot; Ray and KubeRay</span><span>20</span></div>
+</div>
+
+<div class="page">
+<h2>12. Slurm and SUNK - the HPC world CoreWeave bridges</h2>
+<h3>Slurm in one paragraph</h3>
+<p>Slurm is the dominant HPC workload manager, older than Kubernetes in supercomputing. Users submit batch scripts (<code>sbatch</code>) requesting nodes/GPUs/time; Slurm queues them (<code>squeue</code>), schedules with priorities, fair-share accounting and <strong>backfill</strong>, allocates whole nodes, and runs steps (<code>srun</code>) across them, often with MPI. Concepts that transfer directly: partitions (~queues/node groups), fair-share (usage history decays priority), reservations, accounting, exclusive node allocation.</p>
+<h3>SUNK - Slurm on Kubernetes</h3>
+<p>CoreWeave's SUNK runs Slurm <em>on</em> Kubernetes: Kubernetes provides the infrastructure layer (nodes, networking, storage, operators), while Slurm semantics that HPC/AI customers already know - queues, fair-share, batch submission - are preserved inside it. The CoreWeave ad calls the Kubernetes-native orchestration platform (Kueue/Volcano/Ray) a <em>strategic complement</em> to SUNK. Learn that positioning sentence: two workload worlds, one GPU estate.</p>
+<h3>Why an interviewer asks a Kubernetes engineer about Slurm</h3>
+<ul>
+<li>Many AI training customers and engineers come from HPC. Their expectations (gang, backfill, fair-share, wall-time limits, accounting) were set by Slurm.</li>
+<li>The design question is often really: "Rebuild Slurm's good ideas, Kubernetes-natively - what do you keep, what do you drop?" Keep: queueing, fair-share, backfill, gang, accounting. Drop/replace: host-level daemons and static partitions, replaced by controllers, CRDs and dynamic node pools.</li>
+<li>Honest line: "I have not run Slurm in production. I know its model - partitions, fair-share, backfill, whole-node allocation - and those are exactly the ideas Kueue and Volcano re-implement for Kubernetes."</li>
+</ul>
+<h3>Training vs inference - never conflate them</h3>
+<table>
+<tr><th></th><th>Training / fine-tuning</th><th>Inference</th></tr>
+<tr><td>Shape</td><td>Batch, gang, hours-days, checkpointed</td><td>Online service, latency SLO, autoscaled replicas</td></tr>
+<tr><td>Scheduling need</td><td>Admission, queue, gang, topology, preemption policy</td><td>Placement, GPU sharing/partitioning, scale-to-demand, rolling upgrade</td></tr>
+<tr><td>Failure</td><td>Resume from checkpoint</td><td>Fail over to another replica; user sees latency, not a lost job</td></tr>
+</table>
+<div class="footer"><span>12 &middot; Slurm and SUNK</span><span>21</span></div>
+</div>
+<div class="page">
+<h2>13. GPU fundamentals - for an engineer who has not run GPUs</h2>
+<p class="lead">You need placement reasoning and vocabulary, not CUDA programming. Say so, then show the reasoning is solid.</p>
+<h3>The minimum model</h3>
+<ul>
+<li>A GPU is a massively parallel accelerator with its own high-bandwidth memory (HBM). AI training is limited as often by <em>memory bandwidth and interconnect</em> as by raw compute.</li>
+<li>Training parallelises three ways: <strong>data parallel</strong> (replicas on data shards, synchronising gradients via all-reduce), <strong>model/tensor parallel</strong> (one model split across GPUs - needs very fast interconnect), and <strong>pipeline parallel</strong> (layers staged across GPUs). The parallel strategy dictates how close the GPUs must be - which dictates scheduling.</li>
+<li><strong>Checkpointing:</strong> periodically saving model + optimiser state to (fast) storage so a failed/preempted job resumes instead of restarting. Checkpoint size/frequency vs storage throughput is a real scheduling input.</li>
+</ul>
+<h3>Interconnect hierarchy - slowest to fastest, furthest to nearest</h3>
+<table>
+<tr><th>Level</th><th>Link</th><th>Scheduling meaning</th></tr>
+<tr><td>Within a GPU package / across a board</td><td>NVLink</td><td>Tightest coupling; tensor-parallel groups want this</td></tr>
+<tr><td>Across GPUs in a system / rack-scale domain</td><td>NVSwitch fabric</td><td>A topology domain: place the gang inside one domain if it fits</td></tr>
+<tr><td>Across servers</td><td>RDMA over InfiniBand or RoCE (GPUDirect RDMA)</td><td>Data-parallel across nodes; fabric health/congestion matters</td></tr>
+<tr><td>General network</td><td>Ethernet / storage network</td><td>Checkpoints, data loading - throughput, not latency-critical in the same way</td></tr>
+</table>
+<h3>NVL72 and GB300 - what the Firmus ad is naming</h3>
+<p>NVIDIA's rack-scale systems: an <strong>NVL72</strong> rack integrates 72 GPUs (GB200/GB300 generation Blackwell systems) into a single large NVLink domain, so the rack behaves like one giant GPU for communication purposes. Scheduling consequence: the <em>rack / NVLink domain</em> becomes a placement unit and a fault domain. A job that fits in one domain should not be split across two; a job spanning domains must be placed with fabric awareness. VR200 in the ad is a future-generation platform name - treat it as "the next rack-scale generation", not a fact to bluff about.</p>
+<div class="footer"><span>13 &middot; GPU fundamentals</span><span>22</span></div>
+</div>
+
+<div class="page">
+<h2>13b. How Kubernetes actually sees a GPU</h2>
+<h3>Device plugin model (the current default)</h3>
+<ul>
+<li>The NVIDIA device plugin on each node advertises <code>nvidia.com/gpu</code> (an integer extended resource) to kubelet/apiserver. Pods request whole GPUs; the scheduler counts them; kubelet assigns specific devices and injects them into the container (via CDI / device plugin allocation).</li>
+<li><strong>MIG (Multi-Instance GPU):</strong> one physical GPU can be partitioned into isolated instances with dedicated compute/memory slices - useful for inference and small jobs. From Kubernetes' view, MIG instances appear as separate resources with profiles (e.g. a specific <code>nvidia.com/mig-...</code> resource).</li>
+<li><strong>Time-slicing / sharing:</strong> oversubscribing a GPU between Pods (no hard isolation) - higher utilisation, noisy-neighbour risk. Contrast with MIG's hard partitions. Your I/O isolation experience is the right analogy - use it.</li>
+<li><strong>GPU health:</strong> a GPU can be present but sick (memory errors, throttling, fallen off the bus). Production platforms monitor this (e.g. DCGM) and cordon/drain affected nodes - a sick GPU that still counts as "available" is a classic cause of jobs failing repeatedly on the same node.</li>
+</ul>
+<h3>DRA - the direction of travel</h3>
+<p>Dynamic Resource Allocation replaces "count an integer resource" with structured claims: a workload claims devices with attributes (type, topology, interconnect), drivers allocate them, and the scheduler reasons over published device slices. If asked "how would GPU allocation improve?", answer: richer attributes and topology in the allocation itself, instead of encoding everything in node labels and scheduler plugins.</p>
+<h3>Power and thermal - why Firmus lists them</h3>
+<p>A rack-scale GPU system can be limited by power delivery and cooling before it is limited by GPU count. An AI factory that treats "model to grid" as one system may refuse or defer a placement that would breach a power/thermal envelope, or schedule deferrable batch work when power is available. You do not need facilities engineering - you need to name power/thermal as a <em>Filter/Score input with a data source and a policy owner</em>, which is exactly how the ad frames it.</p>
+<div class="say">"I have not scheduled GPUs in production. What I bring is the placement discipline: scarce device, topology, isolation, health and failure - I did that for VMs, disk and network I/O. The GPU-specific inputs are new to me; the scheduling structure is not."</div>
+<div class="footer"><span>13 &middot; GPUs in Kubernetes</span><span>23</span></div>
+</div>
+<div class="page">
+<h2>14. Controllers, operators, CRDs and admission</h2>
+<p class="lead">Both Firmus ads and the CoreWeave ad name this stack verbatim. This is your home ground - be the strongest candidate in the room here.</p>
+<h3>The reconcile loop - draw it from memory</h3>
+<pre>Informer (list-watch) -&gt; shared cache + event handlers
+  -&gt; workqueue (rate-limited, deduped keys: namespace/name)
+  -&gt; Reconcile(key):
+       get object; if gone, stop
+       compare spec (desired) vs observed world
+       act to close the gap (create/update/delete children,
+       call external APIs) - idempotently
+       write status / conditions; requeue on error with backoff
+  Multiple workers; leader election if multiple replicas</pre>
+<ul>
+<li><strong>Idempotency is the whole game:</strong> Reconcile may run many times, after crashes, with stale cache. "Create if absent, adopt if mine, repair if drifted" - never assume you run exactly once.</li>
+<li><strong>Error handling:</strong> transient errors requeue with exponential backoff; permanent (validation) errors go to status/events, not an infinite retry loop. Rate-limiting workqueues exist precisely to stop a hot error loop melting the apiserver.</li>
+<li><strong>Controller vs operator:</strong> a controller reconciles a resource. An <em>operator</em> is a controller plus CRDs plus operational knowledge for a complex system (install, upgrade, backup, failover). Use the words that way - loose use marks a candidate down.</li>
+</ul>
+<h3>CRD design - what Staff/Senior answers include</h3>
+<ul>
+<li>Versioning (<code>v1alpha1 -&gt; v1beta1 -&gt; v1</code>), conversion and a stored version strategy; schema validation (structural schema, CEL validation rules) so bad objects fail at admission, not inside your controller.</li>
+<li><code>spec</code> = user intent, minimal and declarative. <code>status</code> = observed state, conditions with types like <code>Ready / Admitted / Progressing</code>, <code>observedGeneration</code> so users can tell whether status is current.</li>
+<li>Printer columns, short names and categories are polish - mention them last, if at all.</li>
+<li>Tooling: controller-runtime / Kubebuilder (Go) is the standard answer; client-go informers underneath. You write Go - name the stack you would actually use.</li>
+</ul>
+<h3>Admission webhooks</h3>
+<ul>
+<li><strong>Mutating:</strong> defaults and injection (e.g. set scheduler name, inject topology labels, add checkpoint sidecar).</li>
+<li><strong>Validating:</strong> policy that schema cannot express (quota vs request, allowed priority classes per tenant, "training jobs must declare checkpoint storage").</li>
+<li><strong>Failure policy matters:</strong> <code>failurePolicy: Fail</code> on a broken webhook can block the whole cluster's writes. Timeouts, HA webhook servers, and excluding system namespaces are production details - name them.</li>
+<li>Built-in admission runs before webhooks; object is stored in etcd only after all admission passes. ResourceQuota and LimitRange are built-in admission, not scheduler features - a common trap question.</li>
+</ul>
+<div class="footer"><span>14 &middot; Controllers, operators, admission</span><span>24</span></div>
+</div>
+
+<div class="page">
+<h2>15. Multi-tenancy and vCluster</h2>
+<h3>Why multi-tenancy is hard on one cluster</h3>
+<p>Kubernetes namespaces isolate names and (with RBAC, ResourceQuota, NetworkPolicy, Pod Security) much behaviour - but tenants still share the apiserver, etcd, scheduler, kernel on nodes, and noisy neighbours. "Soft" multi-tenancy (trusted teams, namespaces) vs "hard" multi-tenancy (untrusted customers, separate clusters or virtual clusters) is the first distinction to draw. Firmus and CoreWeave sell capacity to customers - assume hard questions.</p>
+<h3>vCluster - what it is</h3>
+<ul>
+<li><strong>A virtual Kubernetes cluster running inside a host cluster.</strong> Each tenant gets its own virtual control plane - its own apiserver and data store (which may be etcd or an alternative backing store such as SQLite/MySQL/Postgres in some modes) - running as workloads in a host namespace.</li>
+<li>A <strong>syncer</strong> translates virtual-cluster objects to host-cluster objects: Pods created in the virtual cluster are created (rewritten, namespaced) in the host, where the real scheduler, kubelet and CNI run them. Some resources are synced down, some status is synced back up, many objects exist only virtually.</li>
+<li><strong>What tenants gain:</strong> real cluster-admin <em>inside</em> their virtual cluster (install CRDs, webhooks, own namespaces) without cluster-admin on the host. Stronger API isolation than a namespace, far cheaper and faster to provision than a physical cluster per tenant.</li>
+<li><strong>What it does not give:</strong> node/kernel isolation - workloads still run on shared host nodes unless you also dedicate nodes/taints per tenant. vCluster is API/control-plane isolation, not a security boundary by itself. Say both halves.</li>
+</ul>
+<h3>Where vCluster appears in the Firmus Platform role</h3>
+<p>The ad says that role runs "the virtual cluster platform tenants are provisioned onto" and "automated tenant onboarding". So expect: provisioning flow (request -&gt; namespace + virtual control plane + syncer -&gt; quotas, node isolation policy, ingress/DNS, observability -&gt; handover), upgrading hundreds of virtual clusters without tenant downtime, backing up virtual control planes, and debugging syncer drift ("object exists virtually but not on the host" - check syncer logs, resource mapping, host admission rejections).</p>
+<h3>Alternatives to compare against</h3>
+<table>
+<tr><th>Model</th><th>Isolation</th><th>Cost / density</th></tr>
+<tr><td>Namespace per tenant</td><td>Weakest (shared control plane)</td><td>Cheapest, densest</td></tr>
+<tr><td>vCluster per tenant</td><td>Own control plane, shared nodes</td><td>Middle - the Firmus platform bet</td></tr>
+<tr><td>Cluster per tenant</td><td>Strongest, own nodes possible</td><td>Most expensive, slowest to provision</td></tr>
+</table>
+<div class="footer"><span>15 &middot; Multi-tenancy and vCluster</span><span>25</span></div>
+</div>
+<div class="page">
+<h2>16. Networking, storage, CNI and CSI for AI</h2>
+<h3>Two networks - keep them separate in every answer</h3>
+<ul>
+<li><strong>Pod / service network (CNI):</strong> the CNI plugin (e.g. Cilium, Calico) gives Pods IPs, enforces NetworkPolicy, and connects services. AI relevance: east-west traffic, ingress for inference, policy between tenants.</li>
+<li><strong>High-performance fabric:</strong> RDMA over InfiniBand or RoCE for GPU-to-GPU and GPU-to-storage traffic, often via additional interfaces (Multus attaching secondary networks), SR-IOV / device-plugin exposed RDMA devices, and GPUDirect (GPU memory accessed directly by the NIC/storage, bypassing CPU copies). Training performance lives or dies here - a scheduler that ignores fabric health places jobs onto slow paths.</li>
+</ul>
+<h3>CNI faults - diagnosis shape (Firmus Platform ad names this)</h3>
+<p>Pods pending/not ready across one node vs one subnet vs everywhere? Check CNI DaemonSet health on affected nodes, IP pool exhaustion, kubelet CNI config, NetworkPolicy changes, and node network reachability - in that order: scope first, component second. "It is the network" is not a diagnosis; a scope statement is.</p>
+<h3>Storage and CSI</h3>
+<ul>
+<li><strong>CSI</strong> is the interface by which storage providers expose volumes: provisioning, attach/mount, snapshots, expansion, topology. <code>StorageClass -&gt; PersistentVolumeClaim -&gt; PersistentVolume</code>; <code>VolumeBinding</code> in the scheduler delays Pod placement until its volume exists - and volume topology can <em>constrain</em> placement (a zonal volume pins the Pod).</li>
+<li><strong>AI storage needs:</strong> datasets read at huge throughput, checkpoints written at huge throughput, often to parallel/distributed filesystems or object storage rather than a single block volume. Storage locality/throughput is a Firmus scheduling input for this reason.</li>
+<li><strong>CSI fault shape:</strong> <code>FailedMount</code> / attach timeouts - is it one node (CSI node plugin, device state), one volume (backend), or the control path (CSI controller, credentials)? Check events, then node plugin, then controller, then backend - and say whether already-running Pods are affected (usually not; new mounts are).</li>
+<li><strong>Local NVMe</strong> for checkpoint scratch vs shared storage for durability: a classic trade-off answer - fast local for staging, durable shared for the checkpoint of record.</li>
+</ul>
+<h3>DNS, ingress, services - briefly</h3>
+<p>CoreDNS is itself a workload on your cluster (its failure looks like "everything is down"). Inference endpoints need load balancing that understands long-lived/streaming connections and GPU-backed replica readiness - a readiness probe that passes before the model is loaded is a production incident waiting to happen. Name model-load-aware readiness if inference design comes up.</p>
+<div class="footer"><span>16 &middot; Networking and storage</span><span>26</span></div>
+</div>
+
+<div class="page">
+<h2>17. Platform lifecycle: upgrades and certificate rotation</h2>
+<p class="lead">This chapter is the Firmus Senior Kubernetes Platform Engineer job description, turned into study notes.</p>
+<h3>Fleet cluster lifecycle</h3>
+<ol>
+<li><strong>Provision:</strong> declarative, automated, repeatable (IaC/GitOps: OpenTofu/Terraform, Ansible, Argo CD - the ad's stack). A cluster built by hand cannot be rebuilt at 3 a.m.; a cluster built from code can.</li>
+<li><strong>Patch and upgrade:</strong> staged / canary path across the fleet - non-production, then a small production cohort, then the rest, with validation gates between stages and a defined rollback/pause trigger. Hold <em>version compliance</em> across the estate: know which clusters are on which version, and retire old versions deliberately.</li>
+<li><strong>Kubernetes upgrade order:</strong> back up etcd -&gt; upgrade control plane (apiserver first; kubeadm skew rules: kubelet no newer than apiserver, within supported skew) -&gt; upgrade kubelets node by node with cordon/drain -&gt; upgrade add-ons (CNI, CSI, device plugins) per their compatibility. One minor version at a time; never skip a minor.</li>
+<li><strong>Keeping tenant workloads alive through it:</strong> PodDisruptionBudgets, draining with grace, virtual-cluster/control-plane upgrades separated from node upgrades where possible, and communicating windows. The ad's phrase is "keeping tenant workloads running through upgrade and failure" - quote the idea back as your goal.</li>
+<li><strong>Decommission:</strong> migrate workloads, verify no tenants remain, revoke certs/credentials, wipe and release hardware back to the pool.</li>
+</ol>
+<h3>Failed upgrade - the recovery answer</h3>
+<p>Stop the rollout (do not push forward to "finish"). Identify which component is on which version (mixed-version control planes are supported within skew - panic is not required). If a control-plane component is unhealthy: roll that component back, or restore etcd from the pre-upgrade snapshot if state was migrated badly. If kubelets are affected: cordon, keep workloads on healthy nodes. Post-incident: why did the canary gate not catch it, and what validation gets added?</p>
+<div class="footer"><span>17 &middot; Lifecycle and upgrades</span><span>27</span></div>
+</div>
+<div class="page">
+<h2>17b. Certificate and credential rotation - in detail</h2>
+<p class="lead">The Firmus Platform ad names "etcd state, certificate rotation, failed upgrades and corrupted resources" in one breath. This is the cert half of that sentence.</p>
+<h3>Which certificates exist in a Kubernetes control plane?</h3>
+<table>
+<tr><th>Certificate</th><th>Used by / for</th></tr>
+<tr><td>Cluster CA</td><td>Root of trust; signs apiserver and client certs</td></tr>
+<tr><td>etcd CA + etcd server/peer certs</td><td>etcd client traffic (2379) and peer traffic (2380), mutual TLS</td></tr>
+<tr><td>apiserver-etcd client cert</td><td>How the apiserver authenticates to etcd</td></tr>
+<tr><td>apiserver serving cert</td><td>What clients validate when they call the API</td></tr>
+<tr><td>apiserver-kubelet client, kubelet serving/client certs</td><td>apiserver &lt;-&gt; kubelet (logs/exec, metrics; kubelet TLS bootstrap/rotation)</td></tr>
+<tr><td>Front-proxy CA / aggregation layer certs</td><td>Request-header auth for aggregated APIs (extension apiservers)</td></tr>
+<tr><td>Service-account signing key</td><td>Signs service-account tokens (a key, rotated with care, not a cert)</td></tr>
+<tr><td>Admin / user kubeconfig client certs</td><td>Human and automation access</td></tr>
+</table>
+<p>On kubeadm clusters these live under <code>/etc/kubernetes/pki/</code> (etcd's under <code>pki/etcd/</code>). Check expiry with <code>kubeadm certs check-expiration</code>. Many kubeadm certs default to <strong>one year</strong> - expired control-plane certs are a rite of passage on bare metal and a planned Firmus question.</p>
+<h3>Rotation principles - the answer they are scoring</h3>
+<ol>
+<li><strong>Inventory and expiry visibility first:</strong> you cannot rotate what you do not monitor. Alert at 30/14/7 days, per cert, per cluster, across the fleet.</li>
+<li><strong>Rolling, never big-bang:</strong> rotate on one control-plane member, restart only the affected component, verify health (endpoint health, leader present, API working), then proceed. For etcd peer certs especially: one member at a time, quorum intact throughout.</li>
+<li><strong>Trust overlap:</strong> where possible, distribute the new CA/cert alongside the old before switching, so old and new both validate during the transition. CA rotation is the hard case: add new CA to trust bundles, re-issue leaves, then remove the old CA - in that order.</li>
+<li><strong>Automate it:</strong> kubeadm renews control-plane certs on upgrade (<code>kubeadm certs renew all</code> manually); kubelet serving/client cert rotation can be enabled (<code>rotateCertificates</code>); cert-manager is the common tool for workload/ingress and platform certs. Manual SSH-and-openssl rotation does not scale to a fleet - say so.</li>
+<li><strong>Credentials are not only certs:</strong> service-account tokens, cloud/API keys, registry pulls and webhook secrets rotate too, with the same rules: overlap, roll, verify, revoke the old.</li>
+<li><strong>If a cert has already expired:</strong> identify exactly which one from component logs (x509 errors name the path), renew it on the affected member, restart that static Pod/component, verify, then audit why monitoring missed it - and fix the monitoring as part of the incident, not after.</li>
+</ol>
+<div class="footer"><span>17 &middot; Certificate rotation</span><span>28</span></div>
+</div>
+
+<div class="page">
+<h2>17c. Corrupted resources and control-plane recovery</h2>
+<h3>"Corrupted resources" - what the ad likely means</h3>
+<ul>
+<li>An object in etcd that breaks its controller or the apiserver path: malformed CR (bad data admitted before validation existed), a resource version / storage-version migration gone wrong, an object so large or pathological it breaks list/watch, or a CRD/controller pair in a hot error loop.</li>
+<li><strong>Diagnosis:</strong> scope it - one kind, one namespace, one controller? Read apiserver and controller logs for the specific object; try a targeted <code>get</code> with output limits rather than an unfiltered list that reproduces the failure.</li>
+<li><strong>Fix:</strong> stop the writer (scale the offending controller to zero), repair or delete the object (finalizers may need deliberate removal - name the risk: removing a finalizer abandons external cleanup), tighten admission validation so it cannot recur, then restore the controller. Direct etcd surgery is the last resort, with a snapshot taken first - say "last resort" explicitly.</li>
+</ul>
+<h3>Guarded automation and remediation - the Platform team's philosophy</h3>
+<p>The Firmus Platform summary describes building "guarded automation, remediation and operational tooling that turn manual response into a software-defined capability". Translate: runbooks become code, but with guardrails - dry-run, scoped blast radius, rate limits, automatic halt on bad signals, full audit. In the interview, propose automation in those terms: "I would automate this remediation <em>with</em> a guard: it acts on one node, verifies health, and stops if the error rate rises." That sentence matches their stated philosophy.</p>
+<h3>On-call reality</h3>
+<p>The Platform function runs 24/7, with first-line monitoring/response in an operations centre. Show you can work that model: clear escalation notes, status written for the next time zone, and handovers that state what you <em>ruled out</em>, not only what you found.</p>
+<div class="footer"><span>17 &middot; Corrupted resources and automation</span><span>29</span></div>
+</div>
+<div class="page">
+<h2>18. Observability, SLOs and capacity</h2>
+<h3>What to measure for a scheduling platform</h3>
+<table>
+<tr><th>Layer</th><th>Signals that matter</th></tr>
+<tr><td>Jobs</td><td>Queue wait time (p50/p95 by tenant/priority), completion time, failure/retry rate, checkpoint age at failure</td></tr>
+<tr><td>Scheduler</td><td>Admission decisions and reasons, scheduling latency, preemption count and victim cost, gang wait time</td></tr>
+<tr><td>Cluster</td><td>GPU utilisation (allocated vs actually used - the gap is the business case), fragmentation, free GPUs by topology domain</td></tr>
+<tr><td>Control plane</td><td>Apiserver latency/errors, etcd commit latency and leader changes, controller reconcile errors</td></tr>
+<tr><td>Tenant</td><td>Usage vs quota, borrowed capacity, fairness deviation over time</td></tr>
+</table>
+<p>Tooling vocabulary: Prometheus + Grafana for metrics, structured logs, traces with OpenTelemetry, Kubernetes Events (short-lived - ship them somewhere), and scheduler decision logs. "Every admission/preemption decision is logged with its reason" is both an observability and a fairness/audit feature - tenants dispute preemptions; logs settle disputes.</p>
+<h3>SLOs, in Staff language (CoreWeave)</h3>
+<ul>
+<li>Define the user-facing promise first (e.g. "95% of admitted jobs start within X", "control plane available 99.9%"), derive error budgets, and let the budget govern release pace. An SLO without a consequence is a dashboard, not an SLO.</li>
+<li>Capacity: model demand by GPU flavour/topology domain, track utilisation ceilings imposed by fragmentation and maintenance, and feed queue-wait data back into capacity planning. Staff answers connect scheduling metrics to purchasing decisions - GPUs are too expensive to capacity-plan by gut feel.</li>
+<li>Reliability vs fairness vs utilisation is a three-way trade-off. Name which one a given policy sacrifices. That trade-off sentence is a Staff-level marker.</li>
+</ul>
+<div class="footer"><span>18 &middot; Observability, SLOs, capacity</span><span>30</span></div>
+</div>
+
+<div class="page">
+<h2>19. Go coding for these interviews</h2>
+<p class="lead">Expect Go. Firmus lists Go and/or Rust plus Python/Bash; CoreWeave requires strong Go. The likely tasks are systems-flavoured, not puzzle-flavoured.</p>
+<h3>Likely task shapes</h3>
+<ol>
+<li><strong>A mini controller / reconciler:</strong> watch objects, react, handle deletion and errors. Show informer/workqueue thinking even in simplified code.</li>
+<li><strong>Scheduling logic:</strong> given jobs (priority, GPU need, tenant quota) and nodes (capacity, topology), produce a placement. Talk gang and fairness <em>while</em> you code - the discussion is half the score.</li>
+<li><strong>Concurrency:</strong> worker pools, fan-out with error collection, rate limiting, context cancellation. Know <code>errgroup</code>, buffered vs unbuffered channels, and why you must not leak goroutines.</li>
+<li><strong>A queue / fairness data structure:</strong> weighted round-robin or usage-accounted priority. State complexity and the fairness property your structure guarantees.</li>
+</ol>
+<h3>Go details that signal seniority</h3>
+<ul>
+<li><code>context.Context</code> first parameter, propagated, with timeouts on every external call. Cancellation is checked, not assumed.</li>
+<li>Errors wrapped with context (<code>fmt.Errorf("admit workload %s: %w", name, err)</code>), compared with <code>errors.Is/As</code>; Kubernetes API errors inspected with <code>apierrors.IsNotFound / IsConflict</code> etc.</li>
+<li><strong>Optimistic concurrency:</strong> updates carry <code>resourceVersion</code>; a conflict means someone else changed the object - re-get and retry. Controllers live on this. Mention it unprompted.</li>
+<li>Idempotent handlers, defensive copies of cache objects (never mutate an informer cache object in place - deep-copy first). This single habit is a known interviewer probe.</li>
+<li>Table-driven tests, a fake clientset / envtest mention for controller tests, and <code>-race</code> awareness for concurrent code.</li>
+<li>Clean resource hygiene: <code>defer</code> for close/unlock, but not inside loops where it accumulates.</li>
+</ul>
+<h3>While coding, narrate in this order</h3>
+<p>Restate the problem and constraints -&gt; sketch the simple correct version -&gt; code it -&gt; test it mentally with an edge case (empty input, duplicate, partial failure) -&gt; state what you would productionise (metrics, backoff, leader election). Silence while coding is the main avoidable failure for strong engineers.</p>
+<div class="footer"><span>19 &middot; Go coding</span><span>31</span></div>
+</div>
+<div class="page">
+<h2>20. Worked design 1 - Firmus proprietary GPU job scheduler</h2>
+<p><strong>Prompt:</strong> "Design the Kubernetes-based job scheduler for our AI factory: training, fine-tuning, inference, batch, benchmarking and agentic workloads on NVL72-scale GPU systems."</p>
+<h3>Clarify first (30 seconds, always)</h3>
+<p>Multi-tenant or single customer per cluster? Job sizes (single GPU to whole racks)? Checkpointing assumed? Inference in the same system or separate? Latency target for admission? Say your assumptions out loud if they do not answer.</p>
+<h3>Architecture to draw</h3>
+<pre>Submit (API / CLI / portal)
+ -&gt; Job CRD + validating webhook (policy, checkpoint declared)
+ -&gt; Admission &amp; queue controller (Kueue-pattern):
+     tenant quota, flavours (GPU type / NVLink domain),
+     cohorts + borrowing, fair-share accounting
+ -&gt; Placement: Scheduling Framework plugins
+     Filter: GPUs, health, topology domain, RDMA fabric,
+             storage locality, power/thermal, maintenance
+     Score:  consolidate in one domain; defragment
+ -&gt; Execution: JobSet / workload controller
+     creates Pods, monitors, checkpoint coordination
+ -&gt; Recovery: node/GPU failure -&gt; cordon, reschedule gang,
+     resume from checkpoint; preemption per policy
+ -&gt; Observability: decision log, queue wait, utilisation,
+     fragmentation, per-tenant fairness reports</pre>
+<h3>Decisions to defend</h3>
+<ul>
+<li>Build on kube-scheduler plugins + an admission controller rather than a from-scratch scheduler - unless a requirement (e.g. power-aware global optimisation) forces a separate placement engine, in which case isolate it behind the Workload API.</li>
+<li>Topology as a first-class object: model NVLink domains and fault domains as schedulable units with inventory, not as node labels scattered across code.</li>
+<li>Inference separated logically (own queues/flavours, replica-based) even on shared infrastructure, because its SLO and failure model differ from batch training.</li>
+<li>Every policy (preemption, borrowing, backfill) is configuration per tenant/cohort, versioned and auditable - the scheduler is a <em>product differentiator</em> (the ad's words), so policy change must be safe and reviewable.</li>
+</ul>
+<p><strong>Close with metrics:</strong> "I would judge it on GPU utilisation, queue wait p95, job completion time, preemption cost, and time-to-recover a failed training job."</p>
+<div class="footer"><span>20 &middot; Design 1 - Firmus scheduler</span><span>32</span></div>
+</div>
+
+<div class="page">
+<h2>20b. Worked designs 2 and 3</h2>
+<h3>Design 2 - CoreWeave: orchestration across Kueue, Volcano, Ray and SUNK</h3>
+<p><strong>Prompt shape:</strong> "Own the architecture for how AI workloads are admitted, scheduled and governed across large GPU clusters, with multiple frameworks and Slurm customers."</p>
+<ul>
+<li><strong>One front door:</strong> a unified Workload API (CRD) capturing intent: resources, topology, priority, tenant, checkpoint/resume policy, framework (Job / Ray / Slurm).</li>
+<li><strong>One governance layer:</strong> admission, quota, fairness and preemption policy implemented once (Kueue as the reference model), so a Ray job and a batch job compete fairly instead of each framework running its own policy.</li>
+<li><strong>Framework adapters:</strong> admitted work is translated to Kueue-managed Jobs/JobSets, KubeRay objects, Volcano jobs, or SUNK/Slurm submissions. Adapters are deliberately thin; policy does not leak into them.</li>
+<li><strong>Staff moves:</strong> write the RFC comparing build-vs-adopt per layer; define migration (existing SUNK customers untouched); define SLOs and capacity feedback loops; run cross-team architecture reviews. CoreWeave's ad explicitly lists technical vision, cross-team alignment and operational ownership - design your answer to <em>show</em> those behaviours, not only boxes.</li>
+</ul>
+<h3>Design 3 - Firmus Platform: tenant onboarding onto virtual clusters, fleet-wide</h3>
+<p><strong>Prompt shape:</strong> "Design automated tenant onboarding and lifecycle for our Kubernetes estate."</p>
+<ul>
+<li>Request/approval -&gt; controller provisions: host namespace, vCluster control plane + data store with backup, syncer, tenant quotas, node-isolation policy (taints/dedicated pools where contracted), DNS/ingress, observability tenant, secrets/certificates.</li>
+<li>Baseline as code: every cluster/virtual cluster gets the estate baseline (CNI/CSI config, Pod Security, device plugins, monitoring) via GitOps (Argo CD), with drift detection.</li>
+<li>Lifecycle: version registry for the fleet, staged upgrades (Chapter 17), cert-expiry monitoring, automated health validation, decommissioning workflow.</li>
+<li>Failure design: onboarding is idempotent and resumable (a failed step 7 of 10 does not create a half-tenant); every step reports status on the Tenant object.</li>
+</ul>
+<div class="callout"><strong>Universal design structure:</strong> clarify -&gt; draw the flow -&gt; name the data model (CRDs) -&gt; walk a failure -&gt; walk contention/fairness -&gt; state metrics. Six steps, any prompt. Practise until the structure is automatic; the content can then vary freely.</div>
+<div class="footer"><span>20 &middot; Designs 2 and 3</span><span>33</span></div>
+</div>
+<div class="page">
+<h2>21. Behavioural, Staff leadership, and the three scripts</h2>
+<h3>"Why do you want to leave Shopee?" - 30 seconds</h3>
+<div class="say">"I have learned a lot at Shopee - I built Kubernetes operators, custom scheduling, and VM lifecycle systems at real scale. But the platform is mature now, and most of my work has become maintaining it. What excites me is building a core system from the ground up. That is the stage Firmus / this platform is at, and it is the kind of problem I want to spend the next few years on."</div>
+<p>Never say: stuck, no promotion, bored, anything about your manager or team, or salary as the reason (salary belongs to the offer stage).</p>
+<h3>"Why Firmus?"</h3>
+<div class="say">"Liquid-cooled AI factories, model-to-grid, NVIDIA GB300 / NVL72 scale - and the chance to build the scheduler from the ground up, which is exactly my Shopee work applied to GPUs."</div>
+<h3>"Why CoreWeave?"</h3>
+<div class="say">"CoreWeave is building the orchestration layer for AI workloads at a scale where scheduling, fairness and isolation are the product. My Shopee work - custom scheduling, operators, multi-tenant I/O isolation on bare metal - is the same problem family. I want to do that work at Staff scope: owning the architecture, not only a component."</div>
+<h3>Staff-level behaviours CoreWeave will test</h3>
+<ul>
+<li><strong>Ambiguity:</strong> "The requirements were unclear - what did you do?" Answer with writing: a short design doc, options with trade-offs, a decision record.</li>
+<li><strong>Disagreement:</strong> a time you lost a technical argument, or won one without authority. Show evidence and prototypes beating seniority and volume.</li>
+<li><strong>Mentoring and leverage:</strong> how your work made other engineers faster (platform, tooling, reviews, docs) - Staff impact is multiplied, not individual.</li>
+<li><strong>Operational ownership:</strong> a system you owned in production, its SLO, its worst incident, what you changed afterwards.</li>
+<li><strong>Export-control question:</strong> the CoreWeave ad flags US export-control assessment. Answer factually and briefly if asked; it is a compliance step, not a technical test.</li>
+</ul>
+<div class="footer"><span>21 &middot; Behavioural and scripts</span><span>34</span></div>
+</div>
+
+<div class="page">
+<h2>22. Saying the gaps honestly - exact scripts</h2>
+<p class="lead">You have four real gaps. Each has the same structure: state it plainly, show the adjacent depth, say how you will close it. Never apologise twice, never bluff.</p>
+<h3>1. GPU / AI workloads</h3>
+<div class="say">"I have not scheduled GPUs or run AI training in production. I understand the scheduling consequences - gang, topology, checkpointing, interconnect - and I have prepared on GB300/NVL72 concepts for this role. My production depth is in placement, fairness and isolation on CPUs and VMs, which is the transferable core."</div>
+<h3>2. Kueue / Volcano / Ray</h3>
+<div class="say">"I have not used Kueue, Volcano or Ray hands-on. I have studied their models - Kueue's ClusterQueue, flavours and borrowing; Volcano's PodGroup gang scheduling; KubeRay's RayJob and RayCluster - because they solve the same admission and fairness problems I solved with our own extensions at Shopee. I expect to be productive on the concepts immediately and on the tooling within the first weeks."</div>
+<h3>3. Slurm</h3>
+<div class="say">"No production Slurm. I know its model - partitions, fair-share, backfill - and that SUNK brings that model onto Kubernetes. I would want to spend time with your Slurm-side engineers early."</div>
+<h3>4. Public cloud</h3>
+<div class="say">"My Kubernetes is bare-metal only - no EKS, GKE or AKS in production. For this role I see that as relevant rather than missing: provisioning, etcd, networking and hardware failure are things I have owned directly, because there was no provider to own them for me."</div>
+<div class="warn"><strong>The bluff trap:</strong> a follow-up question two levels deep exposes any invented experience, and both companies employ people who built these systems. A clean "I have not done that - here is how I think about it" scores <em>higher</em> than a vague claim, at Senior and Staff level alike. If you do not know a term, say "I have not met that term - can you describe it?" and then reason. That is a pass, not a fail.</div>
+<div class="footer"><span>22 &middot; Gap scripts</span><span>35</span></div>
+</div>
+<div class="page">
+<h2>23. Debugging playbooks - answer "from first principles"</h2>
+<p class="lead">The Firmus Platform ad uses that exact phrase. The method is always: scope, evidence, component, cause - never guess-and-restart.</p>
+<h3>A. Pods stuck Pending (scheduling failure)</h3>
+<ol>
+<li>Read the Pod's <code>FailedScheduling</code> event - which constraint, on how many nodes?</li>
+<li>Check the scheduler's view: node capacity/allocatable, taints, cordons, ResourceQuota, LimitRange defaults, priority/preemption candidates.</li>
+<li>For GPU Pods: requested flavour/type available anywhere? Device plugin healthy on those nodes? Gang/admission layer holding it (Kueue Workload admitted? PodGroup satisfied?) - a Pod can be "unschedulable" by design, waiting for its gang/quota. Distinguish <em>waiting correctly</em> from <em>broken</em>.</li>
+<li>Check recent changes: node drains, topology/firmware work, admission policy deploys.</li>
+</ol>
+<h3>B. Admission rejections</h3>
+<ol><li>Read the exact rejection: which webhook/policy, what message, mutating or validating?</li>
+<li>Is the policy right and the request wrong (fix the request), or the webhook broken (check its Pods, cert, timeout, <code>failurePolicy</code>)?</li>
+<li>Scope: one namespace/tenant or cluster-wide? A cluster-wide admission failure is a control-plane incident - consider bypass/repair order carefully and communicate first.</li></ol>
+<h3>C. Control plane degrading</h3>
+<ol><li>Apiserver latency/errors up? Check etcd first: endpoint health, leader changes, commit/WAL latency, DB size/alarms (Chapter 4).</li>
+<li>Check control-plane node resources, cert expiry, and whether a rollout is in progress.</li>
+<li>State it precisely while you work: "Data plane healthy, control plane degraded, cause isolated to etcd disk latency on one member."</li></ol>
+<h3>D. A training job keeps failing on the same node</h3>
+<ol><li>Suspect the node/GPU, not the job: correlate failures by node and device.</li>
+<li>Check GPU health signals (memory errors, throttling, device lost), node conditions, kubelet/runtime logs.</li>
+<li>Cordon the node, reschedule the job elsewhere to prove the correlation, then remediate the hardware path. Leaving a sick GPU schedulable burns other tenants' jobs repeatedly.</li></ol>
+<div class="footer"><span>23 &middot; Debugging playbooks</span><span>36</span></div>
+</div>
+
+<div class="page">
+<h2>24. Crash plan - the days before the interview</h2>
+<h3>Day 1 - Story and scheduler (highest value)</h3>
+<ul class="check">
+<li>Say the 60-second story (p.5) out loud five times. Record one on your phone; cut filler.</li>
+<li>Rehearse Design 1 (p.32) on paper, timed: 25 minutes, six-step structure.</li>
+<li>Revise Chapters 5, 6, 8 until you can explain gang, borrowing and backfill without notes.</li>
+</ul>
+<h3>Day 2 - Depth for your specific role</h3>
+<ul class="check">
+<li><em>Firmus builder track:</em> Chapters 9-13 - objects and comparisons for Kueue, Volcano, Ray, SUNK, GPU topology. Learn names, not tutorials.</li>
+<li><em>Firmus platform track:</em> Chapters 4, 15, 17 - etcd drills, vCluster, upgrade order, cert rotation principles. Say each playbook out loud once.</li>
+<li><em>CoreWeave track:</em> Chapters 9-12 plus 18 and 21 - governance across frameworks, SLO/capacity language, Staff stories.</li>
+</ul>
+<h3>Day 3 / day before - Performance, not new content</h3>
+<ul class="check">
+<li>One timed Go exercise (controller or scheduling logic), narrating out loud (p.31).</li>
+<li>Read the gap scripts (p.35) until they are natural. Prepare two questions to ask them (below).</li>
+<li>Re-check the live ad for your role; sleep. Cramming GPU internals the night before has negative value.</li>
+</ul>
+<h3>Questions to ask them - pick two</h3>
+<ul>
+<li>"Is the scheduler built as framework plugins plus an admission layer, or a separate scheduler - and what drove that choice?"</li>
+<li>"How is tenant fairness handled today - quotas only, or borrowing and preemption as well?"</li>
+<li>"What does the fleet upgrade path look like, and where does it hurt most?" (Platform role)</li>
+<li>"How do the Kubernetes-native platform and SUNK divide workloads today?" (CoreWeave)</li>
+<li>"What would success in the first six months look like for this role?" - always safe, always informative.</li>
+</ul>
+<h3>Logistics checklist</h3>
+<ul class="check"><li>Confirm role title, team, stage, interviewers, format and length.</li><li>Have your resume version for that company open (for CoreWeave: the tailored version, not a NZ cover letter).</li><li>Paper and pen for the design - draw even on video calls, and narrate the drawing.</li></ul>
+<div class="footer"><span>24 &middot; Crash plan</span><span>37</span></div>
+</div>
+<div class="page">
+<h2>25. Mock Q&amp;A bank - questions with outline answers (1 of 2)</h2>
+<p><small>Cover the right column, answer out loud, then check. Outlines only - full answers are in the chapters noted.</small></p>
+<table>
+<tr><th style="width:46%">Question</th><th>Outline answer</th></tr>
+<tr><td>How does kube-scheduler work? (Ch.5)</td><td>Queue -&gt; Filter -&gt; Score -&gt; Reserve/Permit -&gt; Bind; framework extension points; assumed Pods in cache.</td></tr>
+<tr><td>Where does it break for training jobs? (Ch.6)</td><td>No gang, no queue/quota, GPUs as a count, no topology/RDMA/power awareness, fragmentation.</td></tr>
+<tr><td>Explain gang scheduling and its cost. (Ch.8)</td><td>All-or-nothing above <code>minMember</code>; prevents partial GPU waste; can lower utilisation without consolidation/backfill.</td></tr>
+<tr><td>Kueue vs Volcano? (Ch.9-10)</td><td>Admission/quota above kube-scheduler vs batch scheduler itself with PodGroups and job lifecycle.</td></tr>
+<tr><td>How does borrowing + reclaim work? (Ch.8-9)</td><td>Idle guaranteed quota lent within a cohort; owner returns -&gt; borrowers preempted; guarantees preserved.</td></tr>
+<tr><td>What is etcd's role; what if quorum is lost? (Ch.4)</td><td>Only apiserver talks to it; Raft majority; quorum loss = data plane runs, control plane frozen.</td></tr>
+<tr><td>Why is etcd slow on your cluster? (Ch.4c)</td><td>fsync-bound: disk type, shared disk contention, commit/WAL p99, member latency - in that order.</td></tr>
+<tr><td>Walk me through etcd backup and restore. (Ch.4d)</td><td>Snapshot off-box, tested; restore to fresh data dir, one member, re-add others as new members.</td></tr>
+<tr><td>NOSPACE alarm - what do you do? (Ch.4d)</td><td>Compact -&gt; defrag one by one, leader last -&gt; disarm alarm -&gt; fix the bloat cause.</td></tr>
+<tr><td>Design a controller for X. (Ch.14)</td><td>Informer -&gt; workqueue -&gt; idempotent Reconcile -&gt; status/conditions; leader election; backoff.</td></tr>
+<tr><td>Mutating vs validating webhook risks? (Ch.14)</td><td>Defaults/injection vs policy; <code>failurePolicy: Fail</code> can block the cluster - HA, timeouts, exclusions.</td></tr>
+<tr><td>What is vCluster, and what does it not isolate? (Ch.15)</td><td>Virtual control plane + syncer in a host namespace; API isolation yes, kernel/node isolation no.</td></tr>
+</table>
+<div class="footer"><span>25 &middot; Mock Q&amp;A 1</span><span>38</span></div>
+</div>
+
+<div class="page">
+<h2>25b. Mock Q&amp;A bank (2 of 2)</h2>
+<table>
+<tr><th style="width:46%">Question</th><th>Outline answer</th></tr>
+<tr><td>How do you rotate control-plane certs safely? (Ch.17b)</td><td>Inventory/expiry alerts; one member at a time; trust overlap for CA; verify health between steps; automate.</td></tr>
+<tr><td>A Kubernetes upgrade fails mid-fleet. (Ch.17)</td><td>Halt rollout; version inventory within skew; roll component back or restore etcd snapshot; fix the canary gate.</td></tr>
+<tr><td>Why does topology matter for training? (Ch.13)</td><td>Parallel strategies need NVLink/NVSwitch bandwidth; scattered placement collapses all-reduce; rack = placement + fault domain.</td></tr>
+<tr><td>Training vs inference scheduling? (Ch.12)</td><td>Batch/gang/checkpoint vs online/latency/autoscaling/readiness - different systems, shared estate.</td></tr>
+<tr><td>What is SUNK and why does it exist? (Ch.12)</td><td>Slurm semantics on Kubernetes infra; HPC customers keep queues/fair-share/backfill; complements Kueue/Volcano/Ray platform.</td></tr>
+<tr><td>How would you handle a sick GPU node? (Ch.23D)</td><td>Correlate failures by device; cordon; prove by rescheduling; remediate hardware; keep it unschedulable meanwhile.</td></tr>
+<tr><td>Tell me about a hard production failure. (Ch.2b)</td><td>Your real story, STAR, wrong first theory included, change you made afterwards.</td></tr>
+<tr><td>Staff: how do you drive a cross-team decision? (Ch.20-21)</td><td>Written RFC, options/trade-offs, prototype evidence, decision record, migration path.</td></tr>
+<tr><td>Have you used Kueue / GPUs / Slurm? (Ch.22)</td><td>Use the exact gap scripts. Plain no + adjacent depth + closing plan.</td></tr>
+<tr><td>Why leave Shopee? Why us? (Ch.21)</td><td>Use the scripts on page 34. Building vs maintaining; their stage; your problem family.</td></tr>
+</table>
+<h3>Appendix A - Command cheatsheet</h3>
+<pre>kubectl get pods -A --field-selector=status.phase=Pending
+kubectl describe pod &lt;pod&gt;            # read FailedScheduling
+kubectl get events --sort-by=.lastTimestamp
+kubectl top nodes; kubectl describe node &lt;node&gt;  # allocatable
+etcdctl endpoint health; etcdctl member list
+etcdctl endpoint status -w table; etcdctl alarm list
+kubeadm certs check-expiration
+kubectl get --raw /readyz?verbose    # apiserver health detail</pre>
+<h3>Appendix B - Glossary in one line each</h3>
+<p><strong>Admission:</strong> deciding a job may run at all. <strong>Gang:</strong> all-or-nothing group scheduling. <strong>Cohort:</strong> queues that may borrow from each other. <strong>Flavour:</strong> a class of resource (GPU type/node pool). <strong>PodGroup:</strong> Volcano's gang unit. <strong>Workload:</strong> Kueue's admission unit. <strong>Syncer:</strong> vCluster component copying objects to the host. <strong>DRA:</strong> structured device allocation replacing simple counts. <strong>MIG:</strong> hard partitioning of one GPU. <strong>SUNK:</strong> Slurm on Kubernetes (CoreWeave). <strong>Model-to-Grid:</strong> Firmus's workload-to-power unified platform pitch. <strong>Backfill:</strong> fitting small jobs into gaps ahead of a large waiting job.</p>
+<p><small>End of guide. Sources: Firmus Senior AI Engineer and Senior Kubernetes Platform Engineer ads and CoreWeave Staff Software Engineer, AI Workload Orchestration ad (Singapore), as verified November 2026; your Shopee profile and prior prep notes. No first-hand interview reports were used or claimed.</small></p>
+<div class="footer"><span>25 &middot; Mock Q&amp;A 2 + Appendices</span><span>39</span></div>
+</div>
+</body></html>

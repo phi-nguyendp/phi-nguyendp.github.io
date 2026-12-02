@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Firmus Four Critical Areas Course</title>
+<style>
+@page{size:A4;margin:0}
+*{box-sizing:border-box;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+body{margin:0;font-family:'Liberation Sans','Noto Sans',sans-serif;color:#17202a;font-size:10.5pt;line-height:1.5}
+.page{min-height:297mm;padding:1.7cm 1.8cm;page-break-after:always;position:relative}
+.page:last-child{page-break-after:auto}
+h1{font-size:30pt;line-height:1.1;margin:0 0 14px;color:#0b2a4a}
+h2{font-size:19pt;line-height:1.2;margin:0 0 10px;color:#0b2a4a;border-bottom:3px solid #0e7c7b;padding-bottom:7px}
+h3{font-size:12.5pt;margin:16px 0 6px;color:#0b2a4a}
+p{margin:0 0 8px} ul,ol{margin:4px 0 10px;padding-left:18px} li{margin-bottom:4px}
+.small{font-size:9pt;color:#5a6b7c} .kicker{font-size:9pt;letter-spacing:2px;text-transform:uppercase;color:#0e7c7b;font-weight:700;margin-bottom:10px}
+.lead{font-size:13pt;line-height:1.5;color:#33475b}
+.callout{background:#eef6f6;border-left:4px solid #0e7c7b;padding:10px 12px;margin:10px 0}
+.warn{background:#fff4e5;border-left:4px solid #d98e00;padding:10px 12px;margin:10px 0}
+.good{background:#eef7ee;border-left:4px solid #2e7d32;padding:10px 12px;margin:10px 0}
+code,pre{font-family:'Liberation Mono',monospace;font-size:8.8pt}
+pre{background:#0f2233;color:#e8f1f5;padding:10px 12px;border-radius:6px;white-space:pre-wrap;line-height:1.4;margin:8px 0}
+table{width:100%;border-collapse:collapse;margin:8px 0 12px;font-size:9.5pt}
+th{background:#0b2a4a;color:#fff;text-align:left;padding:6px 8px} td{border-bottom:1px solid #d5dde3;padding:6px 8px;vertical-align:top}
+.footer{position:absolute;bottom:1.1cm;left:1.8cm;right:1.8cm;font-size:8.5pt;color:#7a8a99;border-top:1px solid #d5dde3;padding-top:6px;display:flex;justify-content:space-between}
+.say{background:#f2f5f7;padding:10px 12px;border-radius:6px;margin:8px 0;font-style:italic}
+.tag{display:inline-block;background:#0b2a4a;color:#fff;padding:2px 8px;border-radius:10px;font-size:8.5pt;margin-right:4px}
+</style></head><body>
+<div class="page">
+<div class="kicker">Firmus - Next-round interview course</div>
+<h1>Firmus Four Critical Areas Course</h1>
+<p class="lead">A full teaching course built from the exact four areas Firmus screened for - taught in depth, mapped to your real Shopee work, and honest about the gaps you are closing.</p>
+<div class="callout"><strong>The four areas, in Firmus's own words:</strong><br>
+1. 5+ years developing software, automation platforms, operational tooling, or infrastructure automation for large-scale Linux, cloud, HPC, or AI environments<br>
+2. Scripting, automation and Infrastructure as Code tools, specifically Bash, Python and Ansible<br>
+3. Hands-on experience with high-performance GPU infrastructure<br>
+4. Linux systems experience, including server, network and storage configuration and monitoring</div>
+<h3>Who this is for</h3>
+<p>Nguyen Dinh Phi - Senior Software Engineer at Shopee in Singapore since April 2022, specialising in Go backend, Kubernetes controllers, and QEMU/KVM virtualisation on bare-metal, on-prem infrastructure. Earlier roles at Toshiba Software Development Vietnam (2015-2017), Compex Systems (2017-2021), and ASM Pacific Technology (2021-2022). Open-source contributor to the Linux kernel and QEMU.</p>
+<h3>What this course is not</h3>
+<p>This is not a new email reply - you already replied to Firmus. It is the study course behind that reply, so the next round does not catch you at summary level. Every claim in the interview scripts is limited to work you have actually done. Where you have no hands-on experience - GPU operations and professional Python - the course teaches the system properly and gives you an honest, credible way to say so.</p>
+<div class="warn"><strong>Honesty rule for the whole course:</strong> Never claim GPU, Kueue, Volcano, Ray, Slurm, or public-cloud hands-on experience you do not have. Firmus runs GPU factories - a false claim will be found in one follow-up question. A precise gap plus a correct mental model beats a vague claim every time.</div>
+<div class="footer"><span>Firmus Four Critical Areas Course</span><span>Cover</span></div>
+</div>
+
+<div class="page">
+<div class="kicker">Start here</div>
+<h2>How to use this course in a few days</h2>
+<p><strong>Read in this order if time is short:</strong> the honest position map (next page), the 60-second answer for each area, the GPU mental model, the Ansible and Python essentials, then the mock Q and A bank at the back. Everything else is depth for follow-up questions.</p>
+<h3>The interview logic behind the four areas</h3>
+<p>Firmus is not screening four separate people. It is screening one person who can be trusted alone with expensive, scarce hardware: build the automation, configure the host, understand the GPU, and prove it with Linux and monitoring when something breaks at 2 a.m. Each area therefore tests a different failure if it is missing.</p>
+<table><tr><th>Area</th><th>What Firmus is really testing</th><th>If weak, what breaks</th></tr>
+<tr><td>1. Platforms at scale</td><td>Can you build systems other engineers rely on?</td><td>Manual work, snowflake nodes, slow delivery</td></tr>
+<tr><td>2. Bash / Python / Ansible</td><td>Can you automate safely and repeatably?</td><td>Drift, outages from scripts, unrepeatable fixes</td></tr>
+<tr><td>3. GPU infrastructure</td><td>Do you understand the expensive resource?</td><td>Idle GPUs, wrong topology, silent throttling</td></tr>
+<tr><td>4. Linux systems</td><td>Can you diagnose below Kubernetes?</td><td>Guessing, restarting, no root cause</td></tr></table>
+<h3>Three levels for every topic</h3>
+<ul>
+<li><strong>Say it:</strong> a 2-3 sentence answer with a specific example, scale, and tool.</li>
+<li><strong>Explain it:</strong> how it works, trade-offs, and what fails.</li>
+<li><strong>Do it:</strong> a command, code sketch, or lab you have practised.</li>
+</ul>
+<p>Screening summaries only need level 1. The next round lives at levels 2 and 3. This course is organised so each chapter moves you from say it, to explain it, to do it.</p>
+<div class="callout"><strong>Your unfair advantages - lead with them:</strong> bare-metal Kubernetes with no managed cloud hiding the host; building a custom containerd runtime for virtual machines; Kubernetes controllers in Go; QEMU/KVM and Linux kernel work; and production VM isolation for disk and network I/O. Very few GPU-infra candidates can go that deep below the container.</div>
+<div class="footer"><span>Firmus Four Critical Areas Course</span><span>How to use</span></div>
+</div>
+<div class="page">
+<div class="kicker">Position map</div>
+<h2>Your honest position on the four areas</h2>
+<table><tr><th>Area</th><th>Strength</th><th>Evidence you can defend</th><th>Gap to name plainly</th></tr>
+<tr><td>1. Platforms</td><td>Strong</td><td>11+ years software; Shopee since 2022 building Go Kubernetes controllers and a custom containerd runtime for VMs on bare metal</td><td>Scale is CPU/VM, not GPU/HPC; cloud is on-prem only</td></tr>
+<tr><td>2. Bash/Python/Ansible</td><td>Partial</td><td>Bash and Go for automation and operational tooling; Linux daily for a decade</td><td>No professional Python; Ansible not a primary tool at Shopee - learning both now</td></tr>
+<tr><td>3. GPU</td><td>Gap - learning</td><td>Adjacent depth: scheduling, isolation, topology-aware placement, multi-tenant I/O controls for VMs</td><td>No hands-on GPU infrastructure yet - say so in one sentence</td></tr>
+<tr><td>4. Linux systems</td><td>Strongest</td><td>Kernel and QEMU contributor; server, network and storage work for VM fleets; production incident record</td><td>Frame storage/network at host level, not as a storage-array specialist</td></tr></table>
+<h3>The one-sentence story that joins all four</h3>
+<div class="say">"For the last four-plus years at Shopee I have built, in Go, the Kubernetes automation that runs virtual machines on bare-metal Linux - controllers, a custom containerd runtime, and scheduling and I/O isolation - so my platform and Linux depth is real; Python and Ansible are tools I am actively adding, and GPU is the new hardware layer I am learning on top of that same host, scheduling, and isolation foundation."</div>
+<p>Notice what that sentence does: it gives specifics (language, artefacts, environment), it does not restate a job title, and it places both gaps inside a true story instead of hiding them at the end.</p>
+<h3>Words to use, words to avoid</h3>
+<ul>
+<li>Use: built, designed, operated, debugged, automated, at this scale, with this tool, measured by.</li>
+<li>Avoid: responsible for, involved in, familiar with, exposed to, various tools.</li>
+<li>For a gap, use: "I have not operated that in production. Here is how it works, here is the closest thing I have operated, and here is how I would approach the first task."</li>
+</ul>
+<div class="footer"><span>Firmus Four Critical Areas Course</span><span>Position map</span></div>
+</div>
+
+<div class="page">
+<div class="kicker">Area 1 - Platforms at scale</div>
+<h2>Area 1: What a platform actually is</h2>
+<p>A platform is not a script that works once. It is software that other people and systems depend on every day, that handles failure without a human, and that stays correct as the fleet grows. Firmus's phrase - software, automation platforms, operational tooling, infrastructure automation - names four layers of the same job.</p>
+<table><tr><th>Layer</th><th>Meaning</th><th>Your Shopee example shape</th></tr>
+<tr><td>Software</td><td>Long-lived services and controllers in a real language</td><td>Go backend services and Kubernetes controllers</td></tr>
+<tr><td>Automation platform</td><td>Desired-state systems that reconcile reality continuously</td><td>Controllers watching resources and driving VM state</td></tr>
+<tr><td>Operational tooling</td><td>Tools that make incidents and daily ops faster and safer</td><td>Tooling around VM lifecycle, disk and user requests with SRE</td></tr>
+<tr><td>Infrastructure automation</td><td>Provisioning and configuration without manual steps</td><td>Bare-metal Kubernetes and VM provisioning flow</td></tr></table>
+<h3>The five properties interviewers probe</h3>
+<ol>
+<li><strong>Idempotency:</strong> running it twice gives the same result as running it once.</li>
+<li><strong>Reconciliation:</strong> if reality drifts, the system corrects it - the controller pattern.</li>
+<li><strong>Observability:</strong> you can prove what it did, with logs, metrics, and status.</li>
+<li><strong>Failure handling:</strong> retries with backoff, partial-failure handling, no corrupt state.</li>
+<li><strong>Scale behaviour:</strong> what happens at 10x nodes - API load, thundering herds, leader election, rate limits.</li>
+</ol>
+<div class="callout"><strong>Key sentence:</strong> "A script automates a task. A platform automates a lifecycle, including failure, drift, upgrade, and deletion." If you can defend that sentence with your controller work, you have answered the spirit of Area 1.</div>
+<div class="footer"><span>Area 1 - Platforms at scale</span><span>Foundations</span></div>
+</div>
+<div class="page">
+<div class="kicker">Area 1 - Your evidence</div>
+<h2>Your Shopee platform work, translated for Firmus</h2>
+<h3>Translation table - say the Firmus version, keep the facts identical</h3>
+<table><tr><th>What you built at Shopee</th><th>What Firmus hears</th></tr>
+<tr><td>Kubernetes controllers in Go</td><td>Desired-state automation platform for large-scale Linux infrastructure</td></tr>
+<tr><td>Custom containerd runtime for VMs</td><td>Deep runtime and host integration - you work below the orchestrator, not only on top of it</td></tr>
+<tr><td>VM scheduling and placement work</td><td>Admission, placement, and fairness on shared, scarce infrastructure</td></tr>
+<tr><td>VM disk and network I/O isolation</td><td>Multi-tenant isolation and noisy-neighbour control - the CPU/VM analogue of GPU sharing discipline</td></tr>
+<tr><td>Helping SRE with user requests</td><td>Operational tooling and production support, not greenfield-only development</td></tr>
+<tr><td>Bare-metal / on-prem Kubernetes only</td><td>You own the host, network, and storage layers a managed cloud would hide - directly relevant to an AI factory</td></tr></table>
+<h3>Scale - how to talk about it without inventing numbers</h3>
+<p>Use only scale you can defend. If you do not have a verified fleet number in front of you, describe scale structurally: multi-node bare-metal clusters, production VMs serving internal users, a runtime and controllers that must stay correct across upgrades and node failures. Never round up to a fleet size you cannot support in a follow-up.</p>
+<div class="say">60-second answer - Area 1: "I have developed software for over eleven years, and since April 2022 at Shopee I have built infrastructure automation for large-scale bare-metal Linux: Kubernetes controllers in Go and a custom containerd runtime that runs virtual machines as first-class workloads. That includes scheduling and placement decisions and disk and network I/O isolation so tenants do not hurt each other. Before Shopee I built software at ASM, Compex, and Toshiba, so the five-plus years is across production systems, with the last four-plus years specifically on Kubernetes and virtualisation platforms."</div>
+<div class="footer"><span>Area 1 - Platforms at scale</span><span>Your evidence</span></div>
+</div>
+
+<div class="page">
+<div class="kicker">Area 1 - Depth</div>
+<h2>Controllers, reconciliation, and designing for failure</h2>
+<h3>The controller pattern in 30 seconds</h3>
+<p>Observe the current state through the API, compare it with the desired state in the spec, act to close the gap, write status back, and repeat. The loop must be level-triggered (correct from any current state), not edge-triggered (dependent on never missing an event), because events get missed in real systems.</p>
+<pre>for {
+  desired = read(spec)
+  actual  = observe(cluster)
+  if desired != actual { act(desired, actual) }
+  write(status)
+}</pre>
+<h3>Questions that separate builders from users</h3>
+<ul>
+<li><strong>What if two controllers fight?</strong> One owner per field or resource, leader election for active-passive work, and finalizers for ordered deletion.</li>
+<li><strong>What if the API server is slow?</strong> Caches and informers, watch instead of poll, rate-limited work queues, backoff - never a hot loop.</li>
+<li><strong>What if your action half-succeeds?</strong> Idempotent steps, status that records progress, and a next reconcile that can resume safely.</li>
+<li><strong>How do you upgrade it safely?</strong> Versioned APIs, backward-compatible changes first, rolling rollout, and a rollback that is itself tested.</li>
+</ul>
+<h3>Design drill - automate GPU node onboarding</h3>
+<p>Prompt you may get: "Design automation to bring a new GPU node into service." Structure: discovery (inventory, serials, firmware), validation (burn-in, GPU and fabric tests), configuration (driver, container runtime, labels and taints by topology), admission (scheduler can place work), observation (metrics and alerts live), and lifecycle (drain, repair, return to service). State the desired-state record at each stage and what blocks promotion. That answer uses all four areas at once - practise it.</p>
+<div class="footer"><span>Area 1 - Platforms at scale</span><span>Depth</span></div>
+</div>
+<div class="page">
+<div class="kicker">Area 2 - Bash, Python, Ansible</div>
+<h2>Area 2: Three tools, three different jobs</h2>
+<p>The most common mistake is treating Bash, Python, and Ansible as interchangeable "scripting". Firmus listed them together because a good infrastructure engineer chooses by task size, state, and risk.</p>
+<table><tr><th>Tool</th><th>Best for</th><th>Weak at</th><th>Rule of thumb</th></tr>
+<tr><td>Bash</td><td>Glue, host checks, short pipelines, boot and install hooks</td><td>Complex logic, data structures, error handling</td><td>If it needs tests and branches, it has outgrown Bash</td></tr>
+<tr><td>Python</td><td>APIs, data, operational tooling, testable automation</td><td>Declarative host state across a fleet</td><td>Logic, parsing, and decisions live here</td></tr>
+<tr><td>Ansible</td><td>Desired host configuration across many machines, agentless over SSH</td><td>Long-running services, complex event logic</td><td>State of files, packages, services, users lives here</td></tr></table>
+<h3>Your honest starting point</h3>
+<p>Bash is a daily Linux tool across your career. Go, not Python, has been your production automation language at Shopee - say that plainly, because Go tooling is a strength, not a weakness. Python is the gap you are closing as a programmer who already writes Go, Rust, and C: the concepts transfer, the idioms and libraries are what you are learning. Ansible is the gap you are closing as a controller engineer: its desired-state model will feel familiar, its YAML, inventory, and module ecosystem are what you are learning.</p>
+<div class="say">60-second answer - Area 2: "Bash is my daily shell for host work and glue automation. At Shopee my production automation language is Go - the controllers and tooling are Go - so Python is not a language I have shipped professionally yet; I am learning it now as a second automation language, focused on APIs, parsing, and operational tools. Ansible has not been our primary tool, so I am building that skill directly: inventory, idempotent tasks, handlers, roles, and check mode. The underlying discipline - idempotency, dry runs, and safe rollouts - is the same discipline I already use in controllers."</div>
+<div class="footer"><span>Area 2 - Bash / Python / Ansible</span><span>Overview</span></div>
+</div>
+
+<div class="page">
+<div class="kicker">Area 2 - Bash</div>
+<h2>Bash that survives production</h2>
+<h3>Non-negotiables in an interview or a code review</h3>
+<pre>#!/usr/bin/env bash
+set -euo pipefail
+# -e exit on error, -u error on unset variable,
+# -o pipefail a pipeline fails if any stage fails</pre>
+<ul>
+<li>Quote variables: <code>"$file"</code>, not <code>$file</code> - unquoted expansion splits on spaces and globs.</li>
+<li>Use <code>[[ ... ]]</code> for tests in Bash, arrays for lists, and functions for repeated steps.</li>
+<li>Check exit codes deliberately; a pipeline hides the failing stage without <code>pipefail</code>.</li>
+<li>Make destructive scripts safe: dry-run flag, explicit target check, logging, and a lock so two runs cannot overlap.</li>
+<li>Prefer a real tool over fragile text parsing: <code>jq</code> for JSON, <code>ss</code> over legacy netstat, <code>systemctl</code> for services.</li>
+</ul>
+<h3>Worked example - pre-flight check for a GPU node (concept)</h3>
+<pre>#!/usr/bin/env bash
+set -euo pipefail
+fail=0
+command -v nvidia-smi &gt;/dev/null || { echo "no driver tool"; fail=1; }
+nvidia-smi -L || fail=1
+df -h /var/lib/kubelet | tail -1
+ss -tlnp | grep -E ':(2379|2380|10250)' || true
+exit "$fail"</pre>
+<p>You have not run this on a GPU fleet - present it as how you would structure a host check, not as production GPU experience. The transferable skill is the structure: fail loudly, check each layer, exit with a usable code.</p>
+<h3>Follow-ups they may ask</h3>
+<p><strong>Script works interactively, fails in cron?</strong> Environment: PATH, working directory, and shell profile differ. Use absolute paths and set the environment explicitly. <strong>How do you debug?</strong> <code>bash -x</code>, <code>set -x</code> in a narrow section, and shellcheck before it ships.</p>
+<div class="footer"><span>Area 2 - Bash / Python / Ansible</span><span>Bash</span></div>
+</div>
+<div class="page">
+<div class="kicker">Area 2 - Python</div>
+<h2>Python for a Go engineer - learn the job, not just the syntax</h2>
+<h3>What transfers, what is new</h3>
+<table><tr><th>Concept</th><th>Go habit</th><th>Python idiom to learn</th></tr>
+<tr><td>Errors</td><td>Return error values</td><td>Exceptions - try / except with specific types, never bare except</td></tr>
+<tr><td>Data</td><td>Structs, explicit types</td><td>Dicts, lists, dataclasses; JSON is native-feeling</td></tr>
+<tr><td>HTTP / APIs</td><td>net/http</td><td>requests or httpx, with timeouts on every call</td></tr>
+<tr><td>CLI tools</td><td>flag / cobra style</td><td>argparse, pathlib, subprocess with argument lists</td></tr>
+<tr><td>Testing</td><td>go test, table tests</td><td>pytest, fixtures, parametrize</td></tr></table>
+<h3>The Python an infrastructure interview actually tests</h3>
+<ul>
+<li>Parse real output safely: JSON with <code>json</code>, YAML with <code>yaml.safe_load</code> - never string-split structured data.</li>
+<li>Call an API with a timeout, check the status, retry transient failures with backoff, and log what you did.</li>
+<li>Use <code>subprocess.run([...], check=True, timeout=...)</code> with an argument list - never shell string interpolation with untrusted input.</li>
+<li>Structure a tool: a <code>main()</code>, small functions, type hints, and a virtual environment with pinned requirements.</li>
+<li>Handle files with <code>pathlib</code> and context managers (<code>with open(...) as f</code>) so handles always close.</li>
+</ul>
+<pre>import json, subprocess, sys
+out = subprocess.run(["kubectl","get","nodes","-o","json"],
+                     check=True, capture_output=True, text=True, timeout=30)
+nodes = json.loads(out.stdout)
+for n in nodes["items"]:
+    print(n["metadata"]["name"],
+          [c["status"] for c in n["status"]["conditions"]
+           if c["type"]=="Ready"])</pre>
+<p>Practise this pattern until it is boring: run a command or call an API, parse structured output, decide, act, report. That single pattern covers most operational Python you will be asked to write live.</p>
+<div class="footer"><span>Area 2 - Bash / Python / Ansible</span><span>Python</span></div>
+</div>
+
+<div class="page">
+<div class="kicker">Area 2 - Ansible</div>
+<h2>Ansible: desired state for hosts, without an agent</h2>
+<h3>The model in one paragraph</h3>
+<p>Ansible connects over SSH from a control node to managed hosts, reads an <strong>inventory</strong> of hosts and groups, and runs a <strong>playbook</strong>: ordered plays, each a list of <strong>tasks</strong> that call <strong>modules</strong> (package, copy, template, service, user, and thousands more). Good tasks describe the end state - "this package present, this file with this content, this service enabled and running" - so running the playbook again changes nothing. That is idempotency, the same promise a Kubernetes controller makes, applied to hosts.</p>
+<h3>Vocabulary you must be fluent in</h3>
+<ul>
+<li><strong>Inventory:</strong> hosts, groups, and per-group variables; dynamic inventory can come from an API or cloud.</li>
+<li><strong>Variables and facts:</strong> facts are gathered from the host (OS, addresses, disks); variables are supplied by you, with a clear precedence order.</li>
+<li><strong>Handlers:</strong> tasks notified only when something changed - the classic case is restarting a service only when its config file changed.</li>
+<li><strong>Roles:</strong> a reusable, structured bundle of tasks, templates, files, and defaults for one job, such as "GPU node baseline".</li>
+<li><strong>Templates:</strong> Jinja2 templates rendered per host - config files that differ by hostname, address, or topology.</li>
+<li><strong>Vault:</strong> encrypted storage for secrets in the repo - never plaintext passwords in playbooks.</li>
+<li><strong>Check mode:</strong> <code>--check</code> dry run plus <code>--diff</code> - the safe way to preview a fleet change.</li>
+</ul>
+<pre>- name: Ensure monitoring agent is running
+  ansible.builtin.service:
+    name: node_exporter
+    state: started
+    enabled: true</pre>
+<div class="footer"><span>Area 2 - Bash / Python / Ansible</span><span>Ansible model</span></div>
+</div>
+<div class="page">
+<div class="kicker">Area 2 - Ansible in practice</div>
+<h2>Safe Ansible at fleet scale</h2>
+<h3>The rollout discipline interviewers want to hear</h3>
+<ol>
+<li>Run with <code>--check --diff</code> first and read the diff like a code review.</li>
+<li>Limit the blast radius: <code>--limit</code> to one canary host or group, then a rack, then the fleet.</li>
+<li>Control speed with <code>serial:</code> so only a few hosts change at once, and stop on failure thresholds.</li>
+<li>Keep playbooks in Git, review changes, and tag runs so an incident can be tied to a change.</li>
+<li>Test roles with Molecule or at minimum a throwaway VM before production.</li>
+</ol>
+<h3>Idempotency traps</h3>
+<ul>
+<li><code>command</code> and <code>shell</code> tasks run every time unless you add <code>creates:</code>, <code>changed_when</code>, or a guard - prefer a real module first.</li>
+<li>A template that embeds a timestamp or random value changes on every run and restarts services forever.</li>
+<li>Handlers fire at the end of a play; use <code>meta: flush_handlers</code> when a later task depends on the restart having happened.</li>
+</ul>
+<h3>Ansible versus your controller experience - use this bridge</h3>
+<div class="say">"Ansible and a Kubernetes controller share the same idea: declare the desired state and let the tool close the gap idempotently. The difference is the loop - a controller reconciles continuously, Ansible reconciles when I run it - and the target: Ansible owns host state over SSH, a controller owns API resources. That is why Ansible's model feels natural to me even though the tool itself is new in my hands."</div>
+<h3>IaC beyond Ansible - place it correctly</h3>
+<p>Infrastructure as Code means infrastructure defined in versioned, reviewable files. Ansible is configuration IaC. Terraform-style tools provision resources declaratively, Kubernetes manifests and Helm or Kustomize declare cluster resources, and GitOps closes the loop by reconciling Git state continuously. Do not claim Terraform depth you have not been asked about and cannot defend; do show you can place each tool in the right layer.</p>
+<div class="footer"><span>Area 2 - Bash / Python / Ansible</span><span>Ansible practice</span></div>
+</div>
+
+<div class="page">
+<div class="kicker">Area 3 - GPU infrastructure</div>
+<h2>Area 3: The GPU mental model - read this twice</h2>
+<div class="warn"><strong>Your position, stated once and clearly:</strong> You have no hands-on GPU infrastructure experience in production. This chapter teaches the system so you can reason correctly, ask good questions, and connect it to scheduling, isolation, and host work you do know. It does not turn study into experience - never present it that way.</div>
+<h3>A GPU node is five systems at once</h3>
+<ol>
+<li><strong>Compute device:</strong> the GPU itself - thousands of cores, its own memory (HBM), best at parallel maths such as matrix multiplication for AI training and inference.</li>
+<li><strong>Host system:</strong> a Linux server with CPUs, RAM, NVMe, PCIe, firmware, and a driver that must match the runtime libraries.</li>
+<li><strong>Fabric:</strong> high-speed links between GPUs inside a node (NVLink / NVSwitch) and between nodes (InfiniBand or high-speed Ethernet with RDMA) - training jobs are often fabric-bound, not compute-bound.</li>
+<li><strong>Scheduled resource:</strong> in Kubernetes, GPUs are an extended resource exposed by a device plugin - requested in whole units, not overcommitted like CPU.</li>
+<li><strong>Physical plant:</strong> power and cooling. A dense GPU node can throttle or fail on thermals long before software looks wrong.</li>
+</ol>
+<h3>Why AI training stresses every layer</h3>
+<p>Large training jobs run on many GPUs at once, synchronising gradients frequently. If one GPU, link, or node is slow, every other GPU waits - the job moves at the speed of its slowest participant. That is why topology (which GPUs, on which links, in which nodes) and silent degradation (a throttled GPU, a degraded link) matter more in GPU infrastructure than in ordinary web serving, where one slow replica is simply avoided.</p>
+<div class="footer"><span>Area 3 - GPU infrastructure</span><span>Mental model</span></div>
+</div>
+<div class="page">
+<div class="kicker">Area 3 - Stack and topology</div>
+<h2>The GPU software stack and topology</h2>
+<h3>Stack, bottom to top - know what breaks at each layer</h3>
+<table><tr><th>Layer</th><th>Examples</th><th>Typical failure</th></tr>
+<tr><td>Firmware / host</td><td>BIOS, BMC, kernel</td><td>GPU not enumerated, PCIe errors</td></tr>
+<tr><td>Driver</td><td>NVIDIA kernel driver, nvidia-smi</td><td>Driver / library version mismatch</td></tr>
+<tr><td>Runtime libraries</td><td>CUDA runtime in the container image</td><td>Image CUDA newer than host driver supports</td></tr>
+<tr><td>Container integration</td><td>NVIDIA Container Toolkit, CDI</td><td>GPU not visible inside the container</td></tr>
+<tr><td>Kubernetes exposure</td><td>Device plugin, DRA, GPU Operator</td><td>Node shows zero allocatable GPUs</td></tr>
+<tr><td>Workload</td><td>Training / inference framework</td><td>Job sees GPUs but fabric or topology is wrong</td></tr></table>
+<h3>Topology vocabulary</h3>
+<ul>
+<li><strong>PCIe vs NVLink:</strong> PCIe is the general host bus; NVLink is a much faster GPU-to-GPU link. Placement that ignores this can cripple a job.</li>
+<li><strong>NVSwitch:</strong> a switch fabric connecting many GPUs at full NVLink speed inside a system.</li>
+<li><strong>Rack-scale systems (for example NVL72-class):</strong> dozens of GPUs presented as one tightly connected domain - the scheduler and network must treat the domain as a unit, not as independent cards.</li>
+<li><strong>NUMA:</strong> a GPU is closer to some CPUs and memory than others; CPU pinning and memory locality still matter beside the GPU.</li>
+<li><strong>MIG (Multi-Instance GPU):</strong> partitioning one physical GPU into isolated smaller instances - useful for inference and small jobs, with hard isolation, unlike time-sharing.</li>
+<li><strong>RDMA / GPUDirect:</strong> moving data between GPU memory and the network or storage without bouncing through host CPU memory - central to fast multi-node training.</li>
+</ul>
+<div class="callout"><strong>Analogy you can use honestly:</strong> "Topology-aware GPU placement is the same class of problem as the VM placement and I/O isolation I know: the resource is not fungible, neighbours and paths matter, and a correct count with the wrong layout is still the wrong answer."</div>
+<div class="footer"><span>Area 3 - GPU infrastructure</span><span>Stack and topology</span></div>
+</div>
+
+<div class="page">
+<div class="kicker">Area 3 - Operations</div>
+<h2>GPU operations: health, sharing, and failure</h2>
+<h3>Daily health signals</h3>
+<ul>
+<li><code>nvidia-smi</code>: utilisation, memory, temperature, power, processes, and per-GPU health at a glance.</li>
+<li><strong>Xid errors</strong> in the kernel log: GPU errors reported by the driver - learn to treat new Xids as a hardware signal, not noise.</li>
+<li><strong>ECC memory errors:</strong> correctable errors are a warning trend; uncorrectable errors mean drain the node.</li>
+<li><strong>DCGM</strong> (Data Center GPU Manager): structured health checks, diagnostics, and metrics export for fleets - the GPU equivalent of node monitoring done properly.</li>
+<li><strong>Throttling:</strong> utilisation can look busy while clocks are limited by power or temperature - check clocks and throttle reasons, not only percent busy.</li>
+</ul>
+<h3>Sharing models - a favourite interview topic</h3>
+<table><tr><th>Model</th><th>Isolation</th><th>Use when</th></tr>
+<tr><td>Whole GPU</td><td>Strongest, simplest</td><td>Large training, default choice</td></tr>
+<tr><td>MIG partition</td><td>Hardware isolation</td><td>Inference, small jobs, multi-tenancy</td></tr>
+<tr><td>Time-slicing</td><td>Weak - shared memory and compute</td><td>Dev, light workloads, oversubscription accepted</td></tr></table>
+<h3>Failure drill - a training job slows down, nothing is down</h3>
+<p>Do not restart first. Compare per-GPU utilisation, clocks, temperature, and power across the job's nodes; check for ECC and Xid events; check fabric link state and errors; check whether placement changed (a rescheduled pod landed across a slow boundary). A single degraded participant slows the whole synchronised job - find the outlier, drain it, and prove the job recovers.</p>
+<div class="footer"><span>Area 3 - GPU infrastructure</span><span>Operations</span></div>
+</div>
+<div class="page">
+<div class="kicker">Area 3 - Scheduling and the honest answer</div>
+<h2>GPU scheduling, and exactly how to answer the gap</h2>
+<h3>Why default scheduling is not enough for GPU work</h3>
+<ul>
+<li>GPUs are scarce and expensive - leaving one idle is visible money, so queueing, quota, and fairness between teams matter (the problem class Kueue and Volcano address).</li>
+<li>Training jobs are often <strong>gang-scheduled</strong>: they need all of their workers at once, or none - partial placement wastes GPUs and deadlocks progress.</li>
+<li>Placement must be topology-aware: count alone is insufficient, as the previous page showed.</li>
+<li>Long jobs need checkpointing awareness: preemption without a checkpoint destroys hours of work.</li>
+</ul>
+<p>You know the scheduling side of this from your Shopee placement and fairness work. Name that connection, and name the boundary: the policy problems transfer, the GPU hardware experience does not, yet.</p>
+<h3>The honest answer - memorise the shape, not the words</h3>
+<div class="say">"I have not operated GPU infrastructure hands-on in production - I want to be direct about that. My background is the layer around it: bare-metal Linux hosts, Kubernetes scheduling and placement, and multi-tenant isolation for VMs, including disk and network I/O controls. Since preparing for this role I have studied the GPU stack properly - driver and CUDA matching, the device plugin, MIG versus time-slicing, NVLink topology, DCGM health, and Xid and ECC failure signals - so I can reason about a GPU node correctly, and I would expect to pair with an experienced GPU engineer for my first hardware incidents while I build that hands-on time."</div>
+<h3>What makes that answer work</h3>
+<p>It is one sentence of gap, then evidence of real study with correct vocabulary used precisely, then a concrete plan for the first months. Interviewers forgive a named gap with a plan. They do not forgive discovering a hidden gap themselves.</p>
+<div class="footer"><span>Area 3 - GPU infrastructure</span><span>Scheduling and honesty</span></div>
+</div>
+
+<div class="page">
+<div class="kicker">Area 4 - Linux systems</div>
+<h2>Area 4: Linux is your home ground - prove depth</h2>
+<p>Firmus asks for server, network, and storage configuration and monitoring. For you this is not a study topic, it is a decade of work: Toshiba, Compex, and ASM before Shopee, Linux kernel and QEMU open-source contributions, and production virtualisation at Shopee. The risk in this area is not weakness - it is answering too shallowly for your level. Go below Kubernetes every time.</p>
+<h3>The Linux mental model for any incident</h3>
+<ol>
+<li><strong>What is the resource?</strong> CPU, memory, disk, network, or a device - name it first.</li>
+<li><strong>Is it saturation, error, or misconfiguration?</strong> Different evidence, different fix.</li>
+<li><strong>Host or workload?</strong> Check the host independently of the container or VM that reported the symptom.</li>
+<li><strong>What changed?</strong> Kernel, driver, config, firmware, or load - in that order of suspicion after a change window.</li>
+</ol>
+<div class="say">60-second answer - Area 4: "Linux is the foundation of my whole career. I contribute to the Linux kernel and QEMU, and at Shopee I operate bare-metal Linux hosts running Kubernetes and virtual machines: server provisioning and configuration, host networking for VM and container traffic, storage and filesystem work for VM disks, and monitoring and production incident diagnosis at host level. A typical example: a VM kept powering off after power-on - monitoring showed no crash, the root disk was almost full, and its audit rules shut it down to protect data; I expanded the disk and resized the filesystem, then fixed the guidance so data went to the data disk."</div>
+<p>That STAR story is yours, from your own practice: symptom, dashboard, root cause, fix by mounting the disk to the host, prevention through documentation. Use it whenever "tell me about a production problem" appears, in any area.</p>
+<div class="footer"><span>Area 4 - Linux systems</span><span>Foundations</span></div>
+</div>
+<div class="page">
+<div class="kicker">Area 4 - Server and CPU/memory</div>
+<h2>Server configuration, CPU, and memory</h2>
+<h3>Server configuration that matters on bare metal</h3>
+<ul>
+<li><strong>Provisioning:</strong> PXE or image-based install, firmware and BIOS settings recorded as configuration, not folklore - virtualisation extensions, NUMA, power profile, boot order.</li>
+<li><strong>Identity and access:</strong> SSH keys, sudo policy, user lifecycle - automated, never hand-created accounts.</li>
+<li><strong>Services:</strong> systemd units, enable versus start, dependencies, journald logs, and failed-unit inspection.</li>
+<li><strong>Kernel and limits:</strong> sysctl tuning with a reason per change, file-descriptor and process limits, time sync (NTP) - clock skew breaks distributed systems, etcd included.</li>
+<li><strong>Packages and patching:</strong> a rolling, canaried patch process with a rollback path, not big-bang upgrades.</li>
+</ul>
+<pre>systemctl status kubelet
+journalctl -u kubelet --since "-30 min"
+sysctl net.ipv4.ip_forward
+ulimit -n; cat /proc/&lt;pid&gt;/limits</pre>
+<h3>CPU diagnosis in order</h3>
+<p>Load average against core count, then per-core utilisation and run queue (<code>top</code>, <code>vmstat</code>), then who is consuming (<code>pidstat</code>), then why - user, system, iowait, steal, or interrupt time tell different stories. In cgroups, check throttling: a container can be CPU-starved by its limit while the host looks idle.</p>
+<h3>Memory diagnosis in order</h3>
+<p>Free versus available, page cache is not a leak. Check per-process RSS, then pressure: swapping on a latency-sensitive host is a failure, and the OOM killer's choice in <code>dmesg</code> tells you which limit was hit - host, cgroup, or VM. For VMs and GPU hosts alike, also check NUMA locality before blaming capacity.</p>
+<div class="footer"><span>Area 4 - Linux systems</span><span>Server, CPU, memory</span></div>
+</div>
+
+<div class="page">
+<div class="kicker">Area 4 - Network</div>
+<h2>Network configuration and diagnosis</h2>
+<h3>Configuration fluency</h3>
+<ul>
+<li>Interfaces, addresses, routes, and DNS: <code>ip addr</code>, <code>ip route</code>, <code>resolvectl</code> - and where persistent config lives on the distribution in use.</li>
+<li>Bonds and VLANs on bare metal: redundancy and segmentation are host configuration before they are Kubernetes configuration.</li>
+<li>Firewall and filtering: host iptables or nftables rules, and how Kubernetes and a CNI add their own rules on top - read before you flush.</li>
+<li>MTU: a mismatch, especially with overlays and jumbo frames for storage or RDMA fabrics, causes the classic "small packets work, large transfers hang".</li>
+</ul>
+<h3>Diagnosis ladder - do not skip steps</h3>
+<pre>ip -s link              # errors, drops on the interface
+ss -tulpn               # what is listening, on what
+ping / mtr &lt;peer&gt;       # reachability and where loss starts
+tcpdump -i &lt;iface&gt;      # is the packet actually there?
+curl -v / dig           # application and DNS layers last</pre>
+<p>Your VM networking and vsock work gives you a credible depth story here: you have worked on how guests talk to hosts (vhost-vsock, guest CID handling, with maintainer review on netdev), not only on how applications use a network someone else built. Mention the mechanism, not the patch drama: host-guest communication, address identity, and why a wrong identifier breaks isolation assumptions.</p>
+<h3>GPU-fabric networking - connect Area 4 to Area 3</h3>
+<p>Multi-node training adds a second, performance-critical network: InfiniBand or RDMA-capable Ethernet. Host duties are the same discipline at higher stakes - correct MTU, link state and error counters, consistent firmware, and monitoring that catches a degraded link before a training job does.</p>
+<div class="footer"><span>Area 4 - Linux systems</span><span>Network</span></div>
+</div>
+<div class="page">
+<div class="kicker">Area 4 - Storage and monitoring</div>
+<h2>Storage, filesystems, and monitoring</h2>
+<h3>Storage stack, bottom to top</h3>
+<p>Device, then partition or LVM volume, then filesystem, then mount, then the workload. Diagnose at the layer where the evidence points: device errors in <code>dmesg</code> and SMART or NVMe health, latency from <code>iostat -x</code> (await and utilisation together - high utilisation with low throughput means saturation or a failing device), space from <code>df</code>, inodes from <code>df -i</code> - a filesystem can be "full" with bytes free.</p>
+<pre>lsblk; df -h; df -i
+iostat -x 1 5
+dmesg -T | grep -i -E "error|nvme|ext4"
+smartctl -a /dev/nvme0  # or nvme smart-log</pre>
+<ul>
+<li><strong>Your proven story lives here:</strong> root disk almost full, VM audit policy shutting the guest down, expand disk, resize filesystem via a host mount, verify, prevent. It demonstrates device, filesystem, guest policy, and monitoring in one incident.</li>
+<li><strong>etcd rule from your Kubernetes work:</strong> latency-sensitive state needs dedicated fast NVMe - never share etcd's disk with image or container storage, and watch commit latency, not only space.</li>
+<li><strong>GPU hosts:</strong> local NVMe for datasets and checkpoints, shared storage for durability; a checkpoint stall looks like a GPU problem until storage latency is checked.</li>
+</ul>
+<h3>Monitoring that earns its keep</h3>
+<table><tr><th>Signal</th><th>Host source</th><th>Alert on</th></tr>
+<tr><td>CPU / memory pressure</td><td>node_exporter, /proc</td><td>Sustained saturation, swapping, OOM events</td></tr>
+<tr><td>Disk</td><td>iostat, SMART / NVMe logs</td><td>Latency trend, media errors, space forecast</td></tr>
+<tr><td>Network</td><td>Interface counters</td><td>Errors and drops, not only throughput</td></tr>
+<tr><td>GPU</td><td>DCGM exporter, nvidia-smi</td><td>ECC, Xid, throttling, temperature</td></tr>
+<tr><td>Logs</td><td>journald, kernel log</td><td>New error patterns, not volume</td></tr></table>
+<p>Monitoring principle to say aloud: "Alert on user-visible risk and irreversible trends - disk filling, ECC rising, quorum at risk - not on every spike. Dashboards diagnose, alerts wake people."</p>
+<div class="footer"><span>Area 4 - Linux systems</span><span>Storage and monitoring</span></div>
+</div>
+
+<div class="page">
+<div class="kicker">Integration</div>
+<h2>All four areas in one workflow: a GPU node, end to end</h2>
+<h3>Day one - provision and configure (Areas 2 and 4)</h3>
+<p>Node arrives. Firmware checked and recorded, Linux installed by automation, Ansible applies the baseline: kernel and sysctl settings, network bonds and MTU, storage layout, monitoring agents, SSH policy. Bash pre-flight checks verify each layer and fail the onboarding if any check fails. Nothing is hand-configured.</p>
+<h3>Day two - make it a GPU node (Area 3)</h3>
+<p>Driver installed and pinned to the supported version, container toolkit configured, device plugin or GPU Operator exposes the GPUs, DCGM diagnostics pass, topology is labelled on the node (GPU model, NVLink domain, rack, fabric), and a burn-in workload proves performance - not only presence.</p>
+<h3>Steady state - run it as a platform (Area 1)</h3>
+<p>The node joins the scheduler's inventory with correct labels and taints. Quota and queueing govern which team gets its GPUs. Controllers reconcile desired state, monitoring watches ECC, thermals, fabric, disk, and etcd health, and upgrades roll with drains and canaries.</p>
+<h3>Incident - prove it under pressure (all four)</h3>
+<p>A training job slows. You check GPU clocks and DCGM first, fabric counters second, host CPU, memory, and storage third, and recent changes fourth. You find one throttled GPU on one node, drain it through the platform tooling, and the job recovers. Root cause is written up, and an automation check is added so the next throttled node is caught before a job lands on it. That closing step - turning an incident into automation - is the Firmus job in miniature. Practise telling this workflow as a design answer.</p>
+<div class="footer"><span>Integration</span><span>One workflow</span></div>
+</div>
+<div class="page">
+<div class="kicker">Interview system</div>
+<h2>Answer structure, follow-ups, and traps</h2>
+<h3>The SPEC answer shape - use it for every area question</h3>
+<ul>
+<li><strong>S - Specific artefact:</strong> name what you built, not your team or title.</li>
+<li><strong>P - Problem:</strong> what was broken, manual, or risky before it.</li>
+<li><strong>E - Environment and scale:</strong> bare metal, Kubernetes, VMs, production users - only scale you can defend.</li>
+<li><strong>C - Consequence:</strong> what improved, and how you knew - a metric, an incident that stopped, time saved.</li>
+</ul>
+<h3>Traps specific to these four areas</h3>
+<table><tr><th>Trap</th><th>Why it fails</th><th>Do this instead</th></tr>
+<tr><td>Claiming Python depth</td><td>One live coding follow-up exposes it</td><td>"Go is my production language; Python I am learning for tooling - here is a tool pattern I can write"</td></tr>
+<tr><td>Claiming Ansible at Shopee</td><td>"Which roles did you write?" has no answer</td><td>Explain the model precisely, bridge from controllers, name the study and lab work</td></tr>
+<tr><td>GPU buzzwords without a model</td><td>Topology and failure follow-ups collapse</td><td>Use the five-system model and the failure drill from this course</td></tr>
+<tr><td>Staying inside Kubernetes for Linux questions</td><td>Firmus owns bare metal - the host is the job</td><td>Drop to systemd, kernel log, ip, iostat, lsblk evidence first</td></tr>
+<tr><td>Inventing fleet numbers</td><td>Unverifiable and unnecessary</td><td>Describe scale structurally and honestly</td></tr></table>
+<h3>Questions to ask them - show platform thinking</h3>
+<ul>
+<li>"How are GPU nodes provisioned and validated today, and where is the manual step you most want gone?"</li>
+<li>"Is Ansible the standard for host configuration, and how are changes canaried across sites?"</li>
+<li>"How is GPU health monitored - DCGM across the fleet - and what triggers an automatic drain?"</li>
+<li>"What does on-call look like for the Australian AI Factory sites, including travel expectations?"</li>
+</ul>
+<div class="footer"><span>Interview system</span><span>Structure and traps</span></div>
+</div>
+
+<div class="page">
+<div class="kicker">Labs</div>
+<h2>Hands-on labs - close the gaps by doing</h2>
+<h3>Lab 1 - Ansible baseline (90 minutes, one VM)</h3>
+<p>Write a playbook that creates a user with an SSH key, installs and enables node_exporter, templates a config file, and restarts the service via a handler only when the template changes. Run it twice: the second run must report no changes. Run <code>--check --diff</code> before the first real run. Success means you can explain every line and the idempotency result.</p>
+<h3>Lab 2 - Python operational tool (90 minutes)</h3>
+<p>Write the kubectl node-readiness tool from the Python chapter, then extend it: flag nodes that are NotReady or have DiskPressure, print a clean table, exit non-zero if any node is flagged. Add one pytest test for the parsing function using a saved JSON fixture. Success means it handles bad output with a clear error, not a traceback.</p>
+<h3>Lab 3 - Bash pre-flight with failure injection (45 minutes)</h3>
+<p>Take the pre-flight script shape from the Bash chapter and adapt it to your own Linux machine: disk space, memory, a listening port, a systemd service. Then break one thing deliberately (stop the service) and prove the script catches it and exits non-zero.</p>
+<h3>Lab 4 - GPU without a GPU (60 minutes, study lab)</h3>
+<p>No hardware is required to learn the reasoning: work through sample <code>nvidia-smi</code> output and a DCGM field list, identify utilisation, memory, temperature, power, and throttle fields, then write out the slow-job failure drill from memory, in order. If a cloud GPU instance is available cheaply for an hour, repeat it live - and describe it afterwards as exactly that: a short study instance, not production experience.</p>
+<h3>Lab 5 - Linux incident rehearsal (45 minutes)</h3>
+<p>On your Ubuntu machine, fill a test filesystem with a large file and watch <code>df</code>, application behaviour, and logs change; then expand or clean up and verify recovery. Connect it explicitly to your real root-disk STAR story.</p>
+<div class="footer"><span>Labs</span><span>Close the gaps</span></div>
+</div>
+<div class="page">
+<div class="kicker">Crash plan</div>
+<h2>Three-day crash plan before the next round</h2>
+<h3>Day 1 - Areas 1 and 4 (your strengths, made sharp)</h3>
+<ul>
+<li>Rehearse the four 60-second answers aloud, timed. Record and cut filler.</li>
+<li>Rehearse the root-disk STAR story and one controller story in SPEC shape.</li>
+<li>Drill the Linux ladders: CPU, memory, network, storage - commands in order, from memory.</li>
+</ul>
+<h3>Day 2 - Area 2 (Bash, Python, Ansible)</h3>
+<ul>
+<li>Do Lab 1 and Lab 2. Do not only read them.</li>
+<li>Be able to write, unaided: a safe Bash header, a Python subprocess-plus-JSON parse, and an idempotent Ansible service task with a handler.</li>
+<li>Rehearse the Ansible-controller bridge answer and the honest Python answer.</li>
+</ul>
+<h3>Day 3 - Area 3 and integration</h3>
+<ul>
+<li>Redraw the GPU stack and the five-system model from memory. Name one failure per layer.</li>
+<li>Rehearse the honest GPU answer and the slow-job failure drill.</li>
+<li>Run the full mock Q and A on the next pages aloud, with a timer: 90 seconds maximum per answer.</li>
+<li>Prepare your questions for them, and confirm logistics: who is interviewing, format, and any live coding or whiteboard segment.</li>
+</ul>
+<div class="callout"><strong>Night-before rule:</strong> No new topics after the evening of Day 3. Sleep is worth more than one more tool. A rested, precise answer on a named gap beats a tired, broad answer that invites follow-ups you cannot support.</div>
+<h3>Simple English phrases that carry technical weight</h3>
+<ul>
+<li>"The root cause was..." / "The evidence was..." / "I verified it by..."</li>
+<li>"At Shopee, the equivalent system is..." / "The difference is..."</li>
+<li>"I have not operated that in production. Here is how it works, and here is my plan."</li>
+<li>"If I had to debug that today, my first three checks would be..."</li>
+</ul>
+<div class="footer"><span>Crash plan</span><span>Three days</span></div>
+</div>
+
+<div class="page">
+<div class="kicker">Mock Q and A - 1 of 2</div>
+<h2>Mock questions: Areas 1 and 2</h2>
+<p class="small">Answer aloud in 60-90 seconds each. The note after each question is the evidence to reach for - not a script to recite.</p>
+<ol>
+<li><strong>Tell me about an automation platform you built.</strong> - Go controllers and the custom containerd runtime for VMs; desired state, lifecycle, production users.</li>
+<li><strong>How does your system behave when it half-fails?</strong> - Idempotent steps, status, next reconcile resumes safely.</li>
+<li><strong>How do you roll out a change to a fleet safely?</strong> - Canary, serial rollout, check mode or staged reconcile, rollback tested.</li>
+<li><strong>Controller versus a cron script - when is each right?</strong> - Continuous drift correction versus a simple periodic task; cost of complexity.</li>
+<li><strong>Write a safe Bash check for a service and a disk threshold.</strong> - set -euo pipefail, quoted variables, explicit exit code.</li>
+<li><strong>Your Bash script works in your shell but fails in CI. Why?</strong> - Environment, PATH, working directory, interactive profile.</li>
+<li><strong>Show me Python that reads cluster state and acts on it.</strong> - subprocess or API, JSON parse, timeout, specific exception handling.</li>
+<li><strong>Why Python if you already write Go?</strong> - Honest answer: team and ecosystem fit for tooling and Ansible-adjacent work; Go remains your strength.</li>
+<li><strong>Explain Ansible idempotency and give a non-idempotent example.</strong> - Module desired state versus a raw shell task without guards.</li>
+<li><strong>How do you restart a service only when its config changes?</strong> - notify and handler, flush_handlers when ordering matters.</li>
+<li><strong>How do you preview and limit an Ansible run?</strong> - --check --diff, --limit, serial, tags.</li>
+<li><strong>Where do secrets live in Ansible?</strong> - Vault, never plaintext in Git; least-privilege access.</li>
+</ol>
+<div class="footer"><span>Mock Q and A</span><span>Areas 1 and 2</span></div>
+</div>
+<div class="page">
+<div class="kicker">Mock Q and A - 2 of 2</div>
+<h2>Mock questions: Areas 3 and 4</h2>
+<ol start="13">
+<li><strong>What is your GPU experience?</strong> - The honest answer from Area 3: one sentence of gap, studied model, adjacent scheduling and isolation depth, pairing plan.</li>
+<li><strong>A node shows zero GPUs in Kubernetes. Walk me through it.</strong> - Host enumeration, driver and nvidia-smi, container toolkit, device plugin logs, allocatable resources - bottom to top.</li>
+<li><strong>MIG versus time-slicing?</strong> - Hardware isolation versus weak sharing; inference versus dev use cases.</li>
+<li><strong>Why does topology matter for training?</strong> - Synchronised jobs, slowest participant, NVLink versus PCIe, placement as a unit.</li>
+<li><strong>A training job slows down but nothing is down. What do you check?</strong> - Per-GPU clocks, thermals, ECC and Xid, fabric counters, placement change, storage latency.</li>
+<li><strong>Driver and CUDA versions conflict. Explain.</strong> - The container's CUDA must be supported by the host driver; fix by aligning image or driver through a controlled rollout.</li>
+<li><strong>A Linux host is slow. Give me your first ten minutes.</strong> - Resource first: CPU, memory, disk, network ladders; host versus workload; what changed.</li>
+<li><strong>Disk is full but df shows space. What else?</strong> - Inodes, deleted-but-open files, a filesystem mounted over a non-empty directory.</li>
+<li><strong>Small pings work, large transfers hang. Suspect?</strong> - MTU mismatch, then duplex and error counters, then overlay configuration.</li>
+<li><strong>A service will not start after a config change. Steps?</strong> - systemctl status, journalctl, config test, diff against the last good version, rollback via automation.</li>
+<li><strong>How do you monitor a fleet without alert fatigue?</strong> - Alert on risk and irreversible trends; dashboards for diagnosis; DCGM and node metrics with clear ownership.</li>
+<li><strong>Tell me about a production problem you fixed.</strong> - Your root-disk STAR story: dashboard, no crash, disk almost full, audit shutdown, expand and resize, prevention.</li>
+</ol>
+<div class="good"><strong>Closing answer - "Why Firmus?"</strong> "Firmus is where my bare-metal Kubernetes and virtualisation work meets the hardware layer I want to learn next. I bring production platform, Linux, and isolation depth from day one, and I am explicit about what I am adding - Python, Ansible depth, and GPU operations - with a plan already under way." Keep it that short. Let them ask the follow-up.</div>
+<div class="footer"><span>Mock Q and A</span><span>Areas 3 and 4</span></div>
+</div>
+
+<div class="page">
+<div class="kicker">Cheatsheets</div>
+<h2>One-page cheatsheets</h2>
+<h3>Commands to know cold</h3>
+<pre>systemctl status/journalctl -u &lt;svc&gt;   ip addr / ip route / ss -tulpn
+df -h / df -i / lsblk / iostat -x       top / vmstat / pidstat / free -h
+dmesg -T                                kubectl get/describe nodes
+nvidia-smi / nvidia-smi -L              ansible-playbook --check --diff
+etcdctl endpoint health (kubeadm certs) shellcheck &lt;script&gt;; bash -x</pre>
+<h3>Glossary - say each in one sentence</h3>
+<ul>
+<li><strong>Idempotency:</strong> same operation, same end state, however many runs.</li>
+<li><strong>Reconciliation:</strong> continuously closing the gap between desired and actual state.</li>
+<li><strong>Handler (Ansible):</strong> a task run only when notified by a change.</li>
+<li><strong>Inventory (Ansible):</strong> the hosts and groups a playbook acts on.</li>
+<li><strong>Device plugin:</strong> the component that advertises GPUs to Kubernetes as allocatable resources.</li>
+<li><strong>MIG:</strong> hardware partitioning of one GPU into isolated instances.</li>
+<li><strong>NVLink / NVSwitch:</strong> high-speed GPU-to-GPU interconnect, direct and switched.</li>
+<li><strong>RDMA:</strong> network data transfer that bypasses the host CPU path.</li>
+<li><strong>DCGM:</strong> NVIDIA's data-centre GPU health, diagnostics, and metrics system.</li>
+<li><strong>Xid:</strong> a driver-reported GPU error event in the kernel log.</li>
+<li><strong>Gang scheduling:</strong> all workers of a job placed together, or none.</li>
+<li><strong>MTU:</strong> maximum packet size - a mismatch breaks large transfers first.</li>
+</ul>
+<h3>Final check before the interview</h3>
+<ul>
+<li>Four 60-second answers rehearsed aloud, not only read.</li>
+<li>Honest GPU, Python, and Ansible answers rehearsed - gap in one sentence, plan after it.</li>
+<li>Root-disk STAR story ready. GPU-node onboarding design ready.</li>
+<li>Four questions for them ready. Logistics confirmed.</li>
+</ul>
+<p class="small">Built for Nguyen Dinh Phi for the Firmus next round, from Firmus's four screening areas. No GPU, Python-production, Ansible-production, or public-cloud experience is claimed in this course beyond what is stated as study or lab work.</p>
+<div class="footer"><span>Cheatsheets</span><span>End of course</span></div>
+</div>
+</body></html>

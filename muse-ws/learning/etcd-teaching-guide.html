@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>etcd Teaching Guide - Kubernetes Platform Interview Prep</title>
+<style>
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+body { margin: 0; font-family: 'Liberation Sans','Noto Sans',sans-serif; color: #1a202c; background: #fff; font-size: 10.5pt; line-height: 1.55; }
+.page { min-height: 297mm; padding: 18mm 18mm 16mm 18mm; position: relative; }
+.page + .page { page-break-before: always; }
+h1 { font-size: 28pt; line-height: 1.1; margin: 0 0 10pt 0; color: #0f2a44; letter-spacing: -0.02em; }
+h2 { font-size: 15pt; line-height: 1.25; margin: 0 0 8pt 0; color: #0f2a44; border-bottom: 2pt solid #2b6cb0; padding-bottom: 5pt; }
+h3 { font-size: 11.5pt; margin: 14pt 0 4pt 0; color: #1a365d; }
+p { margin: 0 0 7pt 0; }
+ul, ol { margin: 4pt 0 9pt 16pt; padding: 0; }
+li { margin-bottom: 4pt; }
+code, .mono { font-family: 'Liberation Mono', monospace; font-size: 9pt; background: #edf2f7; padding: 1pt 3pt; border-radius: 3pt; word-break: break-all; }
+.subtitle { font-size: 13pt; color: #4a5568; line-height: 1.4; margin-bottom: 14pt; }
+.meta { font-size: 9pt; color: #718096; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 18pt; }
+.callout { background: #ebf4ff; border-left: 4pt solid #2b6cb0; padding: 10pt 12pt; margin: 10pt 0 12pt 0; }
+.callout strong { color: #1a365d; }
+.warn { background: #fffaf0; border-left: 4pt solid #dd6b20; padding: 10pt 12pt; margin: 10pt 0 12pt 0; }
+.kicker { font-size: 8.5pt; letter-spacing: 0.12em; text-transform: uppercase; color: #2b6cb0; font-weight: 700; margin-bottom: 6pt; }
+.footer { position: absolute; bottom: 10mm; left: 18mm; right: 18mm; font-size: 8pt; color: #a0aec0; display: flex; justify-content: space-between; border-top: 0.5pt solid #e2e8f0; padding-top: 5pt; }
+.toc { columns: 1; }
+.toc li { margin-bottom: 6pt; }
+.small { font-size: 9.5pt; color: #4a5568; }
+table { width: 100%; border-collapse: collapse; margin: 8pt 0 12pt 0; font-size: 9.5pt; }
+th { background: #1a365d; color: #fff; text-align: left; padding: 6pt 7pt; }
+td { border-bottom: 0.5pt solid #e2e8f0; padding: 6pt 7pt; vertical-align: top; }
+.step { display: flex; gap: 8pt; margin-bottom: 6pt; }
+.stepnum { flex: 0 0 20pt; height: 20pt; background: #2b6cb0; color: #fff; border-radius: 50%; text-align: center; line-height: 20pt; font-weight: 700; font-size: 9pt; }
+</style>
+</head>
+<body>
+<!-- COVER -->
+<div class="page">
+  <div class="meta">Firmus Interview Prep &bull; Kubernetes Platform Engineer &bull; Singapore</div>
+  <div class="kicker">Deep Dive</div>
+  <h1>etcd &amp; Controllers:<br>Kubernetes, in detail</h1>
+  <p class="subtitle">Where the truth lives, how it stays safe, and how controllers keep reality matching it. Written for bare-metal platform work - the etcd internals, Raft, cert rotation, backup and restore, and the reconcile loop behind every operator.</p>
+  <div class="callout"><strong>The one-line version:</strong> etcd is where the truth lives. Controllers are what keep reality matching it. Only the API server talks to etcd directly. Everything else - scheduler, controllers, kubelet, your operators - goes through the API server.</div>
+  <h3>How to use this guide</h3>
+  <p>Read Part 1 for the interview questions Firmus is most likely to open with: quorum loss, slow disk, cert expiry, and database space exceeded. Read Part 2 for the controller pattern you already use at Shopee - your operators <em>are</em> controllers - and how to say that precisely.</p>
+  <h3>Contents</h3>
+  <ol class="toc">
+    <li><strong>Part 1 - etcd in depth:</strong> what it is, MVCC, Raft, the write path, performance, TLS, backup and restore, leases, failure modes</li>
+    <li><strong>Part 2 - Controllers in depth:</strong> informers, workqueue, reconcile, leader election, finalizers, status, level-based design, built-in controllers, operators and admission</li>
+    <li><strong>How they connect:</strong> the full loop from <code>kubectl apply</code> to a running pod</li>
+    <li><strong>Your gaps, framed honestly:</strong> etcd ownership, cert rotation and vCluster</li>
+  </ol>
+  <p class="small">Prepared for Dinh - Senior Software Engineer, Shopee (Go, Kubernetes operators, QEMU/KVM virtualisation on bare metal). Recruiter call: Wednesday 2 Dec, 11:30am SGT.</p>
+  <div class="footer"><span>etcd Teaching Guide</span><span>1</span></div>
+</div>
+
+<!-- PAGE 2 -->
+<div class="page">
+  <div class="kicker">Part 1 - etcd</div>
+  <h2>etcd is Kubernetes' only source of truth</h2>
+  <p>etcd is a distributed, strongly consistent key-value store. Kubernetes uses it as its only place to keep state. Every object you create - Pod, Deployment, Service, Secret, ConfigMap, Node, Namespace - is stored in etcd as a key-value pair. The key looks like <code>/registry/pods/default/my-pod</code>. The value is the whole object as JSON, or protobuf in newer versions.</p>
+  <p>Only one component talks to etcd: the kube-apiserver. The scheduler, kube-controller-manager, kubelet and your operators all talk to the API server, never to etcd directly. If something else is reading etcd directly, that is a design smell - it bypasses auth, admission and validation.</p>
+  <h3>The data model - MVCC</h3>
+  <p>etcd is not a simple map that overwrites values. It is MVCC: Multi-Version Concurrency Control. Every write creates a new revision, and old revisions are kept.</p>
+  <ul>
+    <li>Each write gets a global, monotonically increasing revision number: 100, 101, 102, and so on.</li>
+    <li>A key can have many versions: <code>my-pod</code> at revision 100, then 105, then 110. Reading the current value means reading the latest revision.</li>
+    <li>This is what makes <strong>watch</strong> work. A controller can say "give me everything that changed since revision 98" and etcd replays exactly those changes. Without MVCC, watches would miss events between polls.</li>
+    <li>It also enables optimistic concurrency: compare-and-swap - "update this key only if it is still at revision 105". The API server uses this for <code>resourceVersion</code> checks. If someone else changed it first, your write fails and you retry. That is how Kubernetes avoids lost updates without locks.</li>
+  </ul>
+  <p>Old revisions pile up, so etcd needs <strong>compaction</strong>: periodically it deletes revisions older than a threshold. After compaction you still need <strong>defragmentation</strong>: compaction marks space as free inside the database file, defrag actually shrinks the file. Without defrag, the file keeps growing on disk even though the live data is small.</p>
+  <p>Underneath, storage is bbolt - a single embedded B+ tree database file on disk. That matters for one reason: etcd is a single file, and its performance is disk performance. There is no sharding and no separate data files to spread around.</p>
+  <div class="footer"><span>Part 1 - etcd</span><span>2</span></div>
+</div>
+<!-- PAGE 3 -->
+<div class="page">
+  <div class="kicker">Part 1 - etcd</div>
+  <h2>Raft - how three machines agree</h2>
+  <p>etcd replicates with Raft. Every member has the same log of writes, applied in the same order.</p>
+  <ul>
+    <li>One member is the <strong>leader</strong>, the rest are followers. Only the leader accepts writes. Followers forward writes to the leader.</li>
+    <li>A write is committed only when a <strong>majority (quorum)</strong> of members have it in their log. With 3 members, quorum is 2. With 5, quorum is 3.</li>
+    <li>If the leader dies, followers hold an election. A candidate needs a majority of votes and the most up-to-date log - Raft will not elect a member missing committed writes.</li>
+    <li>Leader election timeout is randomised, typically 150-300ms, with heartbeats every 100ms. Randomisation stops two members starting elections at the same instant and splitting the vote forever.</li>
+    <li><strong>Terms:</strong> every election increments a term number. A member with an older term cannot overrule a newer one. This resolves "two leaders" - the older leader steps down when it sees a higher term.</li>
+  </ul>
+  <table>
+    <tr><th>Members</th><th>Quorum</th><th>Failures survived</th><th>Note</th></tr>
+    <tr><td>1</td><td>1</td><td>0</td><td>No redundancy</td></tr>
+    <tr><td>2</td><td>2</td><td>0</td><td>Strictly worse than 1 for availability - never run 2</td></tr>
+    <tr><td>3</td><td>2</td><td>1</td><td>Standard production choice</td></tr>
+    <tr><td>4</td><td>3</td><td>1</td><td>Same tolerance as 3, more cost - never run 4</td></tr>
+    <tr><td>5</td><td>3</td><td>2</td><td>For larger or more critical clusters</td></tr>
+  </table>
+  <div class="warn"><strong>Quorum loss is not data loss.</strong> If 2 of 3 die, writes stop but the survivor still has the data. Recover from backup or by carefully removing dead members - check first whether the survivor is behind.</div>
+  <h3>What a write actually does, step by step</h3>
+  <div class="step"><div class="stepnum">1</div><div>Your <code>kubectl apply</code> hits the API server.</div></div>
+  <div class="step"><div class="stepnum">2</div><div>Admission webhooks run (validating / mutating). If they reject it, nothing reaches etcd.</div></div>
+  <div class="step"><div class="stepnum">3</div><div>The API server serialises the object and sends a put to the etcd leader.</div></div>
+  <div class="step"><div class="stepnum">4</div><div>The leader appends it to its Raft log and replicates it to followers.</div></div>
+  <div class="step"><div class="stepnum">5</div><div>Once a majority has it, the leader marks it committed, applies it to its bbolt store, and tells followers to apply it too.</div></div>
+  <div class="step"><div class="stepnum">6</div><div>The API server gets the acknowledgement and returns success to you.</div></div>
+  <div class="step"><div class="stepnum">7</div><div>Watchers - controllers, kubelet - are notified at the new revision. The whole path is bounded by the slowest disk fsync in the quorum.</div></div>
+  <div class="footer"><span>Part 1 - etcd</span><span>3</span></div>
+</div>
+
+<!-- PAGE 4 -->
+<div class="page">
+  <div class="kicker">Part 1 - etcd</div>
+  <h2>Performance - the disk rule</h2>
+  <p>This is the single most important operational fact about etcd, and the one interviewers love to ask about: <strong>etcd's performance is disk fsync latency.</strong></p>
+  <ul>
+    <li>Every committed write requires an fsync to disk before it is acknowledged. No fsync, no durability - a power cut could lose the write.</li>
+    <li><strong>Healthy:</strong> p99 fsync under 10ms. <strong>Worried:</strong> over 10ms consistently. <strong>Broken:</strong> over 100ms - expect API server timeouts, leader elections flapping, and controllers retrying in loops.</li>
+    <li>Use local SSDs or NVMe. Never NFS, never slow shared storage, never a disk shared with noisy workloads. The API server will be slow, everything in Kubernetes will feel slow, and the root cause will be invisible unless you look at etcd metrics.</li>
+  </ul>
+  <h3>Metrics to name in an interview</h3>
+  <ul>
+    <li><code>etcd_disk_wal_fsync_duration_seconds</code> - WAL fsync latency</li>
+    <li><code>etcd_disk_backend_commit_duration_seconds</code> - bbolt commit latency</li>
+    <li><code>etcd_server_leader_changes_seen_total</code> - if this keeps increasing, something is wrong: leader flapping</li>
+    <li><code>etcd_mvcc_db_total_size_in_bytes</code> and <code>etcd_mvcc_db_total_size_in_use_in_bytes</code> - the gap between them tells you if you need defrag</li>
+    <li><code>etcd_server_proposals_failed_total</code> - failed Raft proposals</li>
+  </ul>
+  <h3>Network and sizing</h3>
+  <p>etcd members talk constantly: heartbeats and log replication. They need low latency between them - ideally same rack or same datacentre, under a few milliseconds. Cross-region etcd is a bad idea; that is what federation or separate clusters are for.</p>
+  <p>For most clusters, 3 members with 2-4 CPU and 8GB RAM each is plenty. etcd is not CPU-hungry; it is disk and network. The database size limit is 2GB by default in older versions - the API server will start refusing writes when etcd hits its quota.</p>
+  <div class="callout"><strong>Classic production incident:</strong> "The cluster stopped accepting changes, and the error was <code>etcdserver: mvcc: database space exceeded</code>." The fix is compaction plus defrag, or raising the quota - and then finding what wrote so much. Usually a controller in a hot loop, huge objects, or events piling up. Events are stored in etcd too, by default with a 1-hour TTL in the API server. A noisy cluster can fill etcd with events alone.</div>
+  <div class="footer"><span>Part 1 - etcd</span><span>4</span></div>
+</div>
+<!-- PAGE 5 -->
+<div class="page">
+  <div class="kicker">Part 1 - etcd</div>
+  <h2>Security, backup and restore</h2>
+  <h3>TLS and auth</h3>
+  <p>etcd uses mutual TLS everywhere: client-to-server (API server to etcd) and peer-to-peer (member to member). Every member has a cert, and every client has a cert. No cert, no connection.</p>
+  <p>Certificates expire. This is the classic bare-metal outage: someone sets up the cluster, everything works for a year, then the etcd peer certs or the API server's etcd client cert expire, the API server cannot reach etcd, and the whole control plane freezes. Running workloads keep running - pods do not die - but nothing can change: no deploys, no scaling, no new pods.</p>
+  <p>The fix is rotating certs, which on kubeadm is <code>kubeadm certs renew</code> plus restarting the static pods, and on a manual setup is replacing the files and restarting etcd and the API server in the right order. The prevention is monitoring cert expiry - alert at 30 days, 14 days, 7 days - and automating rotation.</p>
+  <p>etcd also has its own RBAC (roles and users), but Kubernetes does not use it - the API server is the only client, and it authenticates with a client cert. Do not confuse etcd's internal auth with Kubernetes RBAC; they are separate layers.</p>
+  <h3>Backup and restore - the part people get wrong</h3>
+  <ul>
+    <li><strong>Backup:</strong> <code>etcdctl snapshot save /backup/etcd.db</code>. It takes a consistent snapshot at a point in time. Do it on a schedule, store it off the etcd machines, and test it.</li>
+    <li><strong>Restore is not "copy the file back".</strong> A snapshot restore creates a new etcd data directory with a new cluster ID. You restore with <code>etcdctl snapshot restore</code>, then start members with the new data dir. Copying the snapshot over a live member's data dir will corrupt it.</li>
+    <li>The most common restore mistake: restoring an old snapshot into a cluster where the API server is still running and writing. Stop the API server first, restore etcd, then start it again - otherwise the API server writes new data that conflicts with the restored state.</li>
+  </ul>
+  <div class="callout"><strong>The interview question:</strong> "How do you know your backup works?" The only honest answer: "We restore it regularly in a test environment." If you have never restored, you do not have a backup, you have a file.</div>
+  <h3>Leases and TTLs</h3>
+  <p>etcd supports leases: a key with a lease expires automatically when the lease expires, unless renewed with a keepalive. Kubernetes uses this for node leases - <code>coordination.k8s.io/v1 Lease</code> objects, renewed by the kubelet every 10 seconds; if it stops, the node is marked NotReady - and for leader election in controllers. If you see "lease" in a Kubernetes context, it is usually etcd leases under the hood.</p>
+  <div class="footer"><span>Part 1 - etcd</span><span>5</span></div>
+</div>
+
+<!-- PAGE 6 -->
+<div class="page">
+  <div class="kicker">Part 1 - etcd</div>
+  <h2>Failure modes - what breaks, and what does not</h2>
+  <table>
+    <tr><th style="width:32%">Scenario</th><th>What happens</th></tr>
+    <tr><td>One member dies (3-member cluster)</td><td>Nothing user-visible. Remaining two keep quorum. Replace the member; it catches up from the leader's log.</td></tr>
+    <tr><td>Two members die</td><td>Writes stop. Reads from the survivor still work, but the API server cannot write. Running pods keep running. Recover from backup or by forcing a new single-member cluster from the survivor - check first, data-loss risk if the survivor is behind.</td></tr>
+    <tr><td>Leader flapping</td><td>Leader changes every few seconds. Usually network latency, slow disk on one member, or clock skew. Check fsync latency first, then network, then NTP.</td></tr>
+    <tr><td>Database space exceeded</td><td>Writes rejected with <code>mvcc: database space exceeded</code>. Compact, defrag, find the writer.</td></tr>
+    <tr><td>Network partition (split brain)</td><td>Raft prevents it by design. Two partitions cannot both have a majority, so only one side keeps writing. The minority side stops. When the network heals, minority members catch up. There is no divergence to reconcile - that is the whole point of Raft.</td></tr>
+    <tr><td>etcd loses quorum - the opener question</td><td>The cluster does not delete your pods. Running workloads keep running, but nothing can change: no new pods, no scaling, no deploys. Restore quorum or restore from backup.</td></tr>
+  </table>
+  <h3>If they ask: "What did you learn the hard way?"</h3>
+  <p>A good honest answer from your world: etcd slowness, or a controller that was not idempotent and fought itself on retry. If you have a real story like that, use it. If not, say plainly that cert rotation and etcd internals are areas you have operated around rather than owned, and that is what you would deepen first at Firmus.</p>
+  <div class="footer"><span>Part 1 - etcd</span><span>6</span></div>
+</div>
+<!-- PAGE 7 -->
+<div class="page">
+  <div class="kicker">Part 2 - Controllers</div>
+  <h2>Controllers - the reconcile loop</h2>
+  <p>A controller is a control loop that continuously drives the actual state of the system toward the desired state. It does not execute a sequence of steps once; it observes, compares and acts, forever, until the two match - and then it keeps watching, because the world changes.</p>
+  <p>Desired state lives in etcd (the spec of objects). Actual state lives in the real world - running pods, real VMs, real disks - and in status fields. The controller's job is to close the gap between them.</p>
+  <h3>The machinery - informers, workqueue, reconcile</h3>
+  <p>A real controller, in controller-runtime - which is what operators use - has three parts:</p>
+  <ol>
+    <li><strong>Informer (watch + cache).</strong> The controller does not poll the API server. It opens a watch - "tell me about changes to Deployments since revision X" - and keeps a local in-memory cache. The informer handles reconnects and re-lists automatically. When something changes, it puts the object's key (namespace/name) into the workqueue. Note: it puts the <em>key</em>, not the object. The controller re-reads the object from cache when it processes the key, so it always sees the latest version, even if three events arrived while it was busy.</li>
+    <li><strong>Workqueue (rate-limited, deduplicated).</strong> Keys go in, workers take them out one at a time. If the same key is already queued, it is not added twice. If reconcile fails, the key goes back with exponential backoff - 1s, 2s, 4s, up to a cap. If it keeps failing, it is dropped after a max number of retries, or parked, depending on implementation. This is why a controller can be down for an hour and then catch up: the queue just replays the keys.</li>
+    <li><strong>Reconcile function.</strong> The actual logic. It takes one key, reads the object, reads actual state, and makes the minimal change needed. It must be <strong>idempotent</strong>: running it twice with the same input must produce the same result. If it is not idempotent, retries create duplicates, fight themselves, or corrupt state. This is the single most common operator bug.</li>
+  </ol>
+  <h3>Leader election</h3>
+  <p>If you run two replicas of a controller for high availability, only one is active at a time. They use a Lease object in Kubernetes, backed by etcd, to elect a leader. The leader holds the lease and renews it every few seconds; if it dies, the lease expires and another replica takes over. Standby replicas are idle - they do not reconcile, they just wait. This is why reconcile must be safe to restart mid-way: the new leader picks up from state in etcd, not from memory.</p>
+  <div class="footer"><span>Part 2 - Controllers</span><span>7</span></div>
+</div>
+
+<!-- PAGE 8 -->
+<div class="page">
+  <div class="kicker">Part 2 - Controllers</div>
+  <h2>Finalizers, status, and levels not edges</h2>
+  <h3>Finalizers - how deletion is controlled</h3>
+  <p>When you delete an object with a finalizer, Kubernetes does not delete it immediately. It sets <code>deletionTimestamp</code> and waits. The controller sees the timestamp, does its cleanup - delete the real VM, release the IP, remove the cloud resource - removes the finalizer, and only then does Kubernetes actually delete the object.</p>
+  <p>If the controller is down, the object sits in Terminating forever. That is the classic "stuck in Terminating" problem, and the cause is almost always a missing or crashed controller, not a Kubernetes bug. Never force-delete a finalizer in production without understanding what cleanup you are skipping - you will leak the real resource.</p>
+  <h3>Status subresource</h3>
+  <p>Controllers write status; users write spec. The status subresource enforces this: a controller updates status through <code>/status</code>, and a user updating spec cannot accidentally overwrite status, and vice versa. Status is also where the controller records conditions - <code>Available: True</code>, <code>Progressing: False</code>, <code>Degraded: True</code> - which humans and other controllers read to know if something is healthy. If your operator does not write meaningful conditions, nobody can tell whether it is working or stuck.</p>
+  <h3>Levels, not edges</h3>
+  <p>This is the concept interviewers test most, and it is worth saying precisely: controllers are <strong>level-based, not edge-based</strong>.</p>
+  <ul>
+    <li>An edge-based system reacts to events: "a pod was created, do X". If it misses the event, it never does X.</li>
+    <li>A level-based system reacts to state: "the current state is wrong, fix it". If it misses an event, the next loop still sees the wrong state and fixes it.</li>
+  </ul>
+  <p>That is why controllers are resilient to crashes, restarts and missed events - and why reconcile must read current state every time, not trust what the event said.</p>
+  <div class="footer"><span>Part 2 - Controllers</span><span>8</span></div>
+</div>
+<!-- PAGE 9 -->
+<div class="page">
+  <div class="kicker">Part 2 - Controllers</div>
+  <h2>Built-in controllers - know these by name</h2>
+  <ul>
+    <li><strong>Deployment controller</strong> - watches Deployments, creates, updates and deletes ReplicaSets. Handles rollouts: creates a new ReplicaSet, scales it up gradually, scales the old one down. Rollback is just pointing back at the old ReplicaSet.</li>
+    <li><strong>ReplicaSet controller</strong> - watches ReplicaSets, ensures the right number of Pods exist. If a pod dies, it creates a new one. It does not care which pod - pods are cattle.</li>
+    <li><strong>StatefulSet controller</strong> - like ReplicaSet, but with ordered, stable identities: pod-0, pod-1, pod-2, each with stable storage and network identity. Used for databases.</li>
+    <li><strong>DaemonSet controller</strong> - ensures one pod per node, or per matching node. Used for logging, monitoring and networking agents.</li>
+    <li><strong>Job / CronJob controller</strong> - Jobs run pods to completion; CronJobs create Jobs on a schedule.</li>
+    <li><strong>Node controller</strong> - watches Node objects and their leases. If a node's lease is not renewed, it marks the node NotReady, and after a timeout, evicts its pods.</li>
+    <li><strong>Endpoints / EndpointSlice controller</strong> - watches Services and Pods, writes the list of healthy pod IPs so kube-proxy and ingress know where to send traffic.</li>
+    <li><strong>Garbage collector</strong> - watches ownerReferences. When you delete a Deployment, it deletes the ReplicaSets and Pods it owned. That is cascading deletion, and why deleting a parent cleans up children automatically. Also: service account token controller and namespace controller.</li>
+  </ul>
+  <h3>Operators and CRDs - your world</h3>
+  <p>An operator is just a controller for a Custom Resource. You define a CRD (CustomResourceDefinition) - a new object type, like <code>VirtualMachine</code> or <code>VMPool</code> - and your operator watches it and drives the real world to match.</p>
+  <p>Your Shopee operators are the example to use in the interview: a CR says "I want a VM with this spec, on this host, with this disk and network config". Your operator watches the CR, calls into QEMU/KVM and containerd, creates the VM, writes status back - IP, phase, host - and if the VM dies or drifts, the next reconcile loop recreates or repairs it. An admission webhook, if you had one, would validate the CR before it reaches etcd - "you can't request 0 CPUs" - and the controller fixes things after.</p>
+  <div class="footer"><span>Part 2 - Controllers</span><span>9</span></div>
+</div>
+
+<!-- PAGE 10 -->
+<div class="page">
+  <div class="kicker">Part 2 - Controllers</div>
+  <h2>Admission vs controllers, and common bugs</h2>
+  <h3>The line between them</h3>
+  <ul>
+    <li><strong>Admission webhooks</strong> run synchronously, before the object is stored in etcd. Validating webhooks say yes or no. Mutating webhooks change the object - add defaults, inject sidecars. They must be fast, because the API server waits for them, and highly available, because if a validating webhook is down and its failure policy is Fail, nothing can be created.</li>
+    <li><strong>Controllers</strong> run asynchronously, after the object is stored. They fix drift, create children and manage lifecycle. They can be slow, they can retry, they can be down for a while and catch up.</li>
+  </ul>
+  <div class="callout"><strong>The interview trap:</strong> "Should this logic live in admission or in a controller?" Answer: validation and defaults in admission; anything that takes time, talks to external systems, or needs retries in a controller. Firmus listed admission logic on the recruiter's checklist, so know the difference.</div>
+  <h3>Common controller bugs - say these if asked "what goes wrong"</h3>
+  <ul>
+    <li><strong>Not idempotent:</strong> reconcile creates a second VM every time it runs, because it does not check if one already exists.</li>
+    <li><strong>Watching the wrong thing:</strong> the controller watches Pods but not the CR, so when the CR changes, nothing happens until a pod event triggers a reconcile.</li>
+    <li><strong>Hot loop:</strong> reconcile fails, requeues immediately with no backoff, and hammers the API server thousands of times a second. The workqueue's rate limiter exists to stop this - use it.</li>
+    <li><strong>Fighting the user:</strong> the controller overwrites a field the user set manually, the user sets it back, the controller overwrites it again. Fix: respect fields you do not own, or use Server-Side Apply with field ownership.</li>
+    <li><strong>Leaking on delete:</strong> no finalizer, so deleting the CR deletes the object in etcd but the real VM keeps running, orphaned, forever.</li>
+  </ul>
+  <div class="footer"><span>Part 2 - Controllers</span><span>10</span></div>
+</div>
+<!-- PAGE 11 -->
+<div class="page">
+  <div class="kicker">Putting it together</div>
+  <h2>How etcd and controllers connect - the full loop</h2>
+  <p>You run <code>kubectl apply -f deployment.yaml</code>.</p>
+  <ol>
+    <li>The API server runs admission, then writes the Deployment to etcd - Raft quorum, fsync, new revision.</li>
+    <li>The Deployment controller's informer gets the watch event, queues the key, reconciles: it creates a ReplicaSet.</li>
+    <li>The ReplicaSet controller sees it, creates Pods.</li>
+    <li>The scheduler sees unscheduled Pods, scores nodes, writes the binding to etcd.</li>
+    <li>The kubelet on the chosen node sees its Pod, pulls the image, starts the container, writes status back to etcd.</li>
+  </ol>
+  <p>Every step is a watch event and a reconcile loop, and etcd is the single place where all of them read and write the truth. If a pod dies, a controller notices the gap and creates a new one. No human involved.</p>
+  <h3>Your gaps, framed honestly for Firmus</h3>
+  <ul>
+    <li><strong>etcd internals and cert rotation:</strong> you have operated around them on bare metal, not owned them end to end. Say that plainly, and say it is the first thing you would deepen - monitoring fsync latency, cert expiry alerts, and practising snapshot restores.</li>
+    <li><strong>vCluster:</strong> you have not used it, but your multi-tenant isolation work - VM disk and network I/O controls, noisy-neighbour mitigation - is the same problem at a different layer: isolation, quotas and fairness on shared infrastructure. That is the transferable part, and it is real.</li>
+    <li><strong>GPU estate:</strong> no GPU Operator or device plugin experience yet. Be honest, and pivot to the platform work that transfers: control plane, scheduling, controllers and isolation.</li>
+  </ul>
+  <div class="callout"><strong>First question to practise:</strong> "etcd loses quorum - what happens, and what do you do?" Answer from page 6: running workloads keep running, writes stop, nothing can change. Restore quorum, or restore from a tested backup - API server stopped first.</div>
+  <p class="small">Next in this series, if you want it: scheduler internals and KubeVirt static IP - why KubeVirt delegates IP assignment to the CNI, and how Kube-OVN and Spiderpool bind a fixed IP to the VM lifecycle.</p>
+  <div class="footer"><span>etcd Teaching Guide</span><span>11</span></div>
+</div>
+</body>
+</html>

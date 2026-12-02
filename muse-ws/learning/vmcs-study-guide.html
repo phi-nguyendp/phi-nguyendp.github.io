@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VMCS Study Guide - Learn How the VMCS Works</title>
+<style>
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+body { margin: 0; font-family: 'Liberation Sans','Noto Sans',sans-serif; color: #1a2332; font-size: 10.5pt; line-height: 1.5; }
+.page { min-height: 297mm; padding: 18mm 18mm 15mm 18mm; position: relative; page-break-after: always; }
+.page:last-child { page-break-after: auto; }
+h1 { font-family: 'Liberation Serif','Noto Serif',serif; font-size: 30pt; line-height: 1.12; margin: 0 0 6mm 0; color: #0b2b26; }
+h2 { font-family: 'Liberation Serif','Noto Serif',serif; font-size: 19pt; line-height: 1.2; margin: 0 0 4mm 0; color: #0b2b26; }
+h3 { font-size: 11.5pt; margin: 5mm 0 2mm 0; color: #0f766e; }
+p { margin: 0 0 3mm 0; }
+ul, ol { margin: 0 0 3mm 0; padding-left: 6mm; }
+li { margin-bottom: 1.2mm; }
+code, .mono { font-family: 'Liberation Mono',monospace; font-size: 8.8pt; background: #eef2f1; padding: 0 1mm; }
+pre { font-family: 'Liberation Mono',monospace; font-size: 8.6pt; line-height: 1.45; background: #0b2b26; color: #d3f8e3; padding: 3.5mm 4mm; border-radius: 2mm; margin: 3mm 0; white-space: pre-wrap; }
+.small { font-size: 9pt; color: #475467; }
+.lede { font-size: 12.5pt; line-height: 1.55; color: #344054; }
+.foot { position: absolute; bottom: 10mm; left: 18mm; right: 18mm; display: flex; justify-content: space-between; font-size: 8.5pt; color: #98a2b3; border-top: 0.4pt solid #d0d5dd; padding-top: 2mm; }
+.kicker { font-size: 9pt; letter-spacing: 1.6pt; text-transform: uppercase; color: #0f766e; font-weight: 700; margin-bottom: 4mm; }
+.callout { background: #f0fdf9; border-left: 3pt solid #0f766e; padding: 3.5mm 4mm; margin: 4mm 0; break-inside: avoid; }
+.warn { background: #fef3f2; border-left: 3pt solid #b42318; }
+.note { background: #fffaeb; border-left: 3pt solid #b54708; }
+table { width: 100%; border-collapse: collapse; margin: 3mm 0 4mm 0; font-size: 9pt; break-inside: avoid; }
+th { background: #0b2b26; color: #fff; text-align: left; padding: 2mm 2.5mm; font-size: 8.8pt; }
+td { border-bottom: 0.4pt solid #d0d5dd; padding: 1.4mm 2.5mm; vertical-align: top; }
+tr:nth-child(even) td { background: #f9fafb; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+.card { border: 0.6pt solid #d0d5dd; border-radius: 2mm; padding: 3.5mm 4mm; break-inside: avoid; }
+.card h3 { margin-top: 0; }
+.big { font-size: 20pt; font-weight: 700; color: #0b2b26; line-height: 1.1; }
+.q { margin-bottom: 3.5mm; break-inside: avoid; }
+.q p { margin-bottom: 1mm; }
+section, figure { break-inside: avoid; }
+.tight { padding-top: 12mm; }
+.tight h2 { margin-bottom: 2.5mm; }
+.tight h3 { margin: 3.5mm 0 1.5mm 0; }
+.tight li { margin-bottom: 0.4mm; }
+.tight p { margin-bottom: 2.2mm; }
+.tight td { padding-top: 1mm; padding-bottom: 1mm; }
+.tight .callout { margin: 2.5mm 0; padding: 2.5mm 4mm; }
+.flow { display: flex; gap: 2mm; flex-wrap: wrap; margin: 3mm 0; }
+.step { flex: 1 1 22mm; background: #ecfdf5; border: 0.6pt solid #0f766e; border-radius: 2mm; padding: 2.5mm; font-size: 8.8pt; text-align: center; }
+.step b { display: block; font-size: 9.5pt; color: #0b2b26; }
+.area { border: 0.8pt solid #0b2b26; border-radius: 2mm; padding: 2.5mm 3.5mm; margin-bottom: 2mm; font-size: 9.3pt; }
+.area b { color: #0b2b26; }
+.hdr { background: #fef9c3; } .gst { background: #eff6ff; } .hst { background: #fdf2f8; } .ctl { background: #f0fdf9; } .inf { background: #fff7ed; }
+</style>
+</head>
+<body>
+<!-- PAGE 1 COVER -->
+<div class="page">
+<div class="kicker">Intel SDM Volume 3, Chapters 24-31 &nbsp;|&nbsp; A teaching guide</div>
+<h1>Learn the VMCS</h1>
+<p class="lede">The Virtual Machine Control Structure, explained from the ground up: what it is, how it is laid out, how the CPU and the hypervisor use it on every entry and exit, and how to read real fields in real code.</p>
+<div class="callout"><p style="margin:0"><strong>The one idea to carry through the whole guide:</strong> a VMCS is the CPU's own save file for a virtual machine. On VM entry the CPU loads the guest from it. On VM exit the CPU saves the guest back into it, loads the hypervisor, and writes a note explaining why it stopped. Everything else in this guide is detail about that save file.</p></div>
+<h3>What you will be able to do after reading</h3>
+<ol>
+<li>Draw a VMCS from memory: its header and its six areas, and say what each area is for.</li>
+<li>Follow one full cycle - VMXON, VMPTRLD, VMWRITE, VMLAUNCH, VM exit, VMREAD, VMRESUME - and say which fields change at each step.</li>
+<li>Decode a field encoding such as <code>0x2400</code> by hand, and find that field in the Intel SDM and in KVM.</li>
+<li>Trace two real exits - CPUID and an EPT violation - field by field.</li>
+<li>Explain nested VMX without mixing things up: L0 / L1 / L2, vmcs01 / vmcs02 / vmcs12 / shadow VMCS, and why a shadow VMCS is not shadow paging.</li>
+<li>Use the appendix map to go from a topic to the exact SDM section and the exact kernel file and line - and spot the one external note that was off by one chapter.</li>
+</ol>
+<h3>How the guide is organised</h3>
+<table>
+<tr><th style="width:28%">Part</th><th>Pages</th><th>What it teaches</th></tr>
+<tr><td>1 - The model</td><td>2-3</td><td>What a VMCS is, and its anatomy: header plus six areas.</td></tr>
+<tr><td>2 - The six areas</td><td>4-8</td><td>Guest state, host state, execution controls, exit and entry controls, exit information - one area at a time.</td></tr>
+<tr><td>3 - Using a VMCS</td><td>9-12</td><td>Field encodings, the lifecycle loop, and two worked examples.</td></tr>
+<tr><td>4 - Nested, code, practice</td><td>13-16</td><td>Nested VMX clearly, the VMCS in KVM code, labs, self-check answers, glossary.</td></tr>
+<tr><td>Appendix - Code map</td><td>17-18</td><td>Corrected SDM section map for the Dec 2022 edition, and the verified kernel file-and-line map.</td></tr>
+</table>
+<p class="small">Sources: Intel Software Developer's Manual, Volume 3 (3A, 3B, 3C and 3D), Order 325384-078US, December 2022 - mainly Chapter 25 (the VMCS), with Chapter 24 (introduction to VMX), Chapters 27-28 (VM entries and exits), Chapter 29 (address translation) and Chapter 31 (VMX instructions). Code examples are from the Linux kernel, <code>arch/x86/kvm/vmx/</code> and <code>arch/x86/include/asm/vmx.h</code>. This guide teaches the structure itself; it is not an audit or a bug report.</p>
+<div class="foot"><span>VMCS Study Guide - Learn the VMCS</span><span>1</span></div>
+</div>
+<!-- PAGE 2 WHAT IS A VMCS -->
+<div class="page">
+<div class="kicker">Part 1 - The model</div>
+<h2>A VMCS is a save file the CPU reads and writes</h2>
+<p>Running a virtual machine means one CPU has to be two machines: the hypervisor (also called the host, or VMX root operation) and the guest (VMX non-root operation). Switching between them is not a normal context switch done by software. The hardware does it, in one step, using a data structure in memory: the VMCS.</p>
+<h3>Three facts that define it</h3>
+<ol>
+<li><strong>It is memory, exactly 4 KB.</strong> A VMCS is a 4 KB, page-aligned region of memory. There is normally one VMCS per virtual CPU (vCPU). A guest with 4 vCPUs has 4 VMCSs, one per logical processor's guest thread.</li>
+<li><strong>The CPU is the main reader and writer.</strong> On VM entry, the CPU reads guest registers and control settings out of the VMCS and loads them into the real processor. On VM exit, it does the reverse: it saves the guest's state back into the VMCS, loads the host's state from it, and records why the exit happened.</li>
+<li><strong>Software may not just read the memory.</strong> The layout of the data area inside a VMCS is not documented and differs between CPU generations. A hypervisor must never dereference it as a struct. It accesses fields only with the <code>VMREAD</code> and <code>VMWRITE</code> instructions, naming each field by a numeric encoding (page 9).</li>
+</ol>
+<pre>        VM entry (VMLAUNCH / VMRESUME)
+  HOST  --------------------------------&gt;  GUEST
+        CPU loads guest state from VMCS
+        and starts the guest with it
+  HOST  &lt;--------------------------------  GUEST
+        VM exit: CPU saves guest state,
+        writes exit information (why)</pre>
+<h3>Why not just save registers in software, like a process switch?</h3>
+<p>A guest owns almost the whole machine: control registers, segment state, interrupt state, MSRs, and the rules for when it must stop and ask the hypervisor for help. Saving and restoring all of that in software would be slow and easy to get wrong. VMX makes the switch atomic and hardware-checked: before an entry, the CPU validates the VMCS fields and refuses the entry (a VM-entry failure) if they are inconsistent, instead of starting a half-broken guest.</p>
+<div class="callout"><p style="margin:0"><strong>Mental model:</strong> think of the VMCS as a game save slot. VMWRITE is "write a value into the save file before starting". VMLAUNCH is "load the game". A VM exit is the game pausing itself, writing its state back to the slot, and leaving a note saying why it paused. VMREAD is the hypervisor reading that note.</p></div>
+<div class="foot"><span>Part 1 - The model</span><span>2</span></div>
+</div>
+<!-- PAGE 3 ANATOMY -->
+<div class="page">
+<div class="kicker">Part 1 - The model</div>
+<h2>Anatomy: a small header, then six areas</h2>
+<p>Only the first eight bytes of a VMCS have a documented memory layout. Everything after that is reached by encoding, not by offset. The header tells the CPU which revision of the format the region uses, and gives it somewhere to report a fatal VMX abort.</p>
+<div class="area hdr"><b>Header - bytes 0 to 7.</b> Bits 30:0: VMCS revision identifier, copied from the <code>IA32_VMX_BASIC</code> MSR - the CPU rejects a VMCS whose revision it does not recognise. Bit 31: shadow-VMCS indicator (page 13). Bytes 4 to 7: VMX-abort indicator, written by the CPU only when a VMX abort occurs; it does not control normal operation.</div>
+<div class="area gst"><b>1. Guest-state area</b> - the guest's CPU snapshot: registers, segments, control registers, and a few non-register states. Loaded on entry, saved on exit. Page 4.</div>
+<div class="area hst"><b>2. Host-state area</b> - the mirror image: the state the CPU loads when an exit returns control to the hypervisor. Page 5.</div>
+<div class="area ctl"><b>3. VM-execution control fields</b> - the hypervisor's settings: what the guest may do directly, and what must cause an exit. Includes pointers to bitmaps and to the EPT tables. Page 6.</div>
+<div class="area ctl"><b>4. VM-exit control fields</b> - settings for the exit transition itself: for example, which MSRs to save and load automatically as part of the exit. Page 7.</div>
+<div class="area ctl"><b>5. VM-entry control fields</b> - settings for the entry transition, including how to inject an interrupt or exception into the guest as it starts. Page 7.</div>
+<div class="area inf"><b>6. VM-exit information fields</b> - read-only output, written by the CPU on exit: the exit reason and the details that go with it. Page 8.</div>
+<h3>Who writes each area?</h3>
+<table>
+<tr><th>Area</th><th>Written by hypervisor (VMWRITE)</th><th>Written by CPU</th></tr>
+<tr><td>Guest state</td><td>Initial values before first launch</td><td>Updated on every exit</td></tr>
+<tr><td>Host state</td><td>Once, when the VMCS is set up</td><td>Never - it is read on exit</td></tr>
+<tr><td>Execution / exit / entry controls</td><td>Yes - these are the policy</td><td>Never</td></tr>
+<tr><td>Exit information</td><td>No - read-only to software</td><td>On every exit</td></tr>
+</table>
+<p class="small">SDM reference: Chapter 25 is the VMCS chapter - it covers the format, the fields area by area (25.4 guest state, 25.5 host state, 25.6 execution controls, 25.7 exit controls, 25.8 entry controls, 25.9 exit information), and software use of the VMCS in 25.11. Chapter 24 is the introduction to VMX as a whole.</p>
+<div class="foot"><span>Part 1 - The model</span><span>3</span></div>
+</div>
+<!-- PAGE 4 GUEST STATE -->
+<div class="page">
+<div class="kicker">Part 2 - The six areas</div>
+<h2>Guest state: the snapshot that gets loaded and saved</h2>
+<p>When people say "the guest's registers", most of them live here. On VM entry the CPU copies this area into the real processor; on VM exit it copies the processor back into this area. Between exits, the hypervisor can inspect or change any of it with VMREAD and VMWRITE - for example, advancing the guest instruction pointer after emulating an instruction.</p>
+<h3>Register state (SDM 25.4.1)</h3>
+<table>
+<tr><th style="width:32%">Field group</th><th>Examples and what to notice</th></tr>
+<tr><td>Control registers</td><td><code>GUEST_CR0</code>, <code>GUEST_CR3</code>, <code>GUEST_CR4</code>. CR3 is the guest's page-table root - its own virtual memory, separate from EPT (page 12).</td></tr>
+<tr><td>Instruction and stack</td><td><code>GUEST_RIP</code>, <code>GUEST_RSP</code>, <code>GUEST_RFLAGS</code>. RIP is where the guest resumes; after an exit the hypervisor often adds the exit instruction length to it.</td></tr>
+<tr><td>Debug</td><td><code>GUEST_DR7</code> and <code>GUEST_IA32_DEBUGCTL</code>. Note DR0-DR3 and DR6 are not VMCS fields - they are handled differently.</td></tr>
+<tr><td>MSRs saved as fields</td><td><code>GUEST_IA32_EFER</code>, <code>GUEST_IA32_PAT</code>, SYSENTER MSRs, and others. Frequently used MSRs get dedicated fields; the rest use MSR lists (page 7).</td></tr>
+</table>
+<h3>Segment state (SDM 25.4.2)</h3>
+<p>Each segment register - CS, SS, DS, ES, FS, GS, LDTR, TR - contributes three pieces: a 16-bit selector, a base address, a limit, plus access rights. GDTR and IDTR contribute base and limit. This looks old-fashioned, but it is real: the CPU checks all of it on entry, and a wrong access-rights value is a common cause of VM-entry failure for beginners writing a hypervisor.</p>
+<h3>Non-register state (SDM 25.4.3) - the part people forget</h3>
+<ul>
+<li><strong>Activity state:</strong> active, HLT, shutdown, or wait-for-SIPI. This is why a halted vCPU is not the same as a running one with RIP stopped.</li>
+<li><strong>Interruptibility state:</strong> whether the guest is temporarily blocking interrupts or NMIs, for example just after a <code>MOV SS</code>.</li>
+<li><strong>Pending debug exceptions</strong> and the <strong>VMCS link pointer</strong> (used for VMCS shadowing, page 13; normally set to <code>FFFFFFFFFFFFFFFFh</code>, meaning "no shadow").</li>
+</ul>
+<div class="callout"><p style="margin:0"><strong>Try reading it:</strong> in KVM, guest RIP is read after an exit with <code>vmcs_readl(GUEST_RIP)</code>. Search for that string in <code>arch/x86/kvm/vmx/vmx.c</code> and notice how often the exit handlers start by reading guest state.</p></div>
+<div class="foot"><span>Part 2 - The six areas</span><span>4</span></div>
+</div>
+<!-- PAGE 5 HOST STATE -->
+<div class="page">
+<div class="kicker">Part 2 - The six areas</div>
+<h2>Host state: where the CPU lands on every exit</h2>
+<p>Host state answers one question: when the guest stops, what does the processor become? The CPU loads this area on every VM exit, so after the exit the processor is running the hypervisor with exactly these values - no software restore sequence is needed.</p>
+<table>
+<tr><th style="width:32%">Field</th><th>Meaning</th></tr>
+<tr><td><code>HOST_RIP</code></td><td>The most important host field: the address of the hypervisor's VM-exit entry point. In KVM this points into the assembly in <code>vmenter.S</code>, which then calls the C exit handlers.</td></tr>
+<tr><td><code>HOST_RSP</code></td><td>The hypervisor's stack pointer at the moment of exit.</td></tr>
+<tr><td><code>HOST_CR0 / CR3 / CR4</code></td><td>The hypervisor's own control registers - notably CR3, its own page tables, replacing the guest's.</td></tr>
+<tr><td>Selectors</td><td>Host CS, SS, DS, ES, FS, GS and TR selectors. Most must have their low bits in a fixed form, which the CPU checks.</td></tr>
+<tr><td>Bases and tables</td><td><code>HOST_FS_BASE</code>, <code>HOST_GS_BASE</code>, <code>HOST_TR_BASE</code>, <code>HOST_GDTR_BASE</code>, <code>HOST_IDTR_BASE</code> - on 64-bit hosts, GS base is how the CPU finds per-CPU data again.</td></tr>
+<tr><td>MSRs</td><td><code>HOST_IA32_EFER</code>, <code>HOST_IA32_PAT</code>, SYSENTER MSRs, and similar host counterparts of the guest fields.</td></tr>
+</table>
+<h3>Guest state and host state are a pair</h3>
+<p>Put pages 4 and 5 side by side and the design clicks. Almost every guest field has a host counterpart. A VM transition is the CPU swapping one column for the other:</p>
+<pre>VM entry:  CPU &lt;- GUEST_CR3, GUEST_RIP, GUEST_RSP, ...
+VM exit:   CPU &lt;- HOST_CR3,  HOST_RIP,  HOST_RSP,  ...
+           (and the guest column is refilled
+            with wherever the guest stopped)</pre>
+<p>That symmetry is also why host state is usually written once, when the VMCS is created, and then left alone: the hypervisor's landing pad does not change between exits. In KVM this is visible in the name of the function that fills it: <code>vmx_set_constant_host_state()</code> in <code>vmx.c</code>.</p>
+<div class="callout"><p style="margin:0"><strong>Common confusion:</strong> "host" in VMCS field names means the hypervisor, not the guest's host OS and not a remote server. <code>HOST_RIP</code> is a hypervisor address, in hypervisor memory, and a guest must never be able to influence it.</p></div>
+<div class="foot"><span>Part 2 - The six areas</span><span>5</span></div>
+</div>
+<!-- PAGE 6 EXECUTION CONTROLS -->
+<div class="page tight">
+<div class="kicker">Part 2 - The six areas</div>
+<h2>Execution controls: the hypervisor's dials</h2>
+<p>Guest and host state describe machines. Execution controls describe policy: which guest actions run directly on hardware, and which cause a VM exit so the hypervisor can decide. Turning a control bit on usually means "trap more"; leaving it off means "let the guest run". Performance work in a hypervisor is largely the art of trapping less.</p>
+<h3>The three levels of processor-based controls</h3>
+<table>
+<tr><th style="width:30%">Control field</th><th>Examples</th></tr>
+<tr><td>Pin-based controls (<code>PIN_BASED_VM_EXEC_CONTROL</code>)</td><td>Interrupt-related: external-interrupt exiting, NMI exiting, virtual NMIs, the VMX preemption timer, posted interrupts.</td></tr>
+<tr><td>Primary processor-based (<code>CPU_BASED_VM_EXEC_CONTROL</code>)</td><td>HLT exiting, INVLPG exiting, RDTSC exiting, CR3-load/store exiting, use of I/O bitmaps, use of MSR bitmaps, monitor trap flag.</td></tr>
+<tr><td>Secondary processor-based</td><td>Enabled only when the primary field's "activate secondary controls" bit is set. Includes the big ones: enable EPT, enable VPID, unrestricted guest, descriptor-table exiting, enable VM functions.</td></tr>
+</table>
+<p class="small">A tertiary controls field exists on newer CPUs. Controls are also constrained by capability MSRs (<code>IA32_VMX_PINBASED_CTLS</code> and friends): each bit is either free, forced to 0, or forced to 1 on a given CPU. A hypervisor reads those MSRs first and adjusts what it asks for - in KVM, that is what <code>setup_vmcs_config()</code> does.</p>
+<h3>Pointer fields that live with the controls</h3>
+<ul>
+<li><strong>EPT pointer (<code>EPT_POINTER</code>, encoding <code>0x201A</code>):</strong> root of the Extended Page Tables that translate guest-physical to host-physical addresses. Page 12 uses it.</li>
+<li><strong>I/O bitmaps A and B, MSR bitmap:</strong> addresses of 4 KB bitmaps that make individual I/O ports or MSR accesses trap, instead of trapping all of them.</li>
+<li><strong>Exception bitmap:</strong> one bit per exception vector - set bit 14 and page faults exit; clear it and the guest handles its own page faults.</li>
+<li><strong>CR0/CR4 guest/host masks and read shadows:</strong> decide which control-register bits the guest owns, which the hypervisor owns, and what the guest sees when it reads the register back.</li>
+<li><strong>Virtual-APIC page, posted-interrupt descriptor, TSC offset and multiplier:</strong> virtualised interrupt delivery and time.</li>
+</ul>
+<div class="callout"><p style="margin:0"><strong>Example to remember:</strong> "CPUID exiting" is not a bit. CPUID always causes a VM exit - no control can turn it off. Controls exist only where the architecture gives the hypervisor a choice. Page 11 traces a CPUID exit.</p></div>
+<div class="foot"><span>Part 2 - The six areas</span><span>6</span></div>
+</div>
+<!-- PAGE 7 EXIT AND ENTRY CONTROLS -->
+<div class="page">
+<div class="kicker">Part 2 - The six areas</div>
+<h2>Exit controls and entry controls shape the transitions</h2>
+<p>Execution controls decide <em>whether</em> a transition happens. Exit and entry controls decide <em>how</em> it happens: what extra state moves automatically as part of the transition, and in what mode the receiving side starts.</p>
+<h3>VM-exit controls (SDM 25.7)</h3>
+<ul>
+<li><strong>Save / load MSRs automatically:</strong> the VMCS holds addresses of MSR store and load areas, plus counts. On exit the CPU saves the listed guest MSRs into the store area and loads the listed host MSRs from the load area - for MSRs that have no dedicated VMCS field.</li>
+<li><strong>Acknowledge interrupt on exit:</strong> if set, the CPU reads the interrupt vector from the local APIC as part of the exit, so the hypervisor does not have to.</li>
+<li><strong>Mode bits:</strong> for example "host address-space size", which sets whether the hypervisor resumes in 64-bit mode, and bits controlling whether guest EFER, PAT and debug controls are saved.</li>
+</ul>
+<h3>VM-entry controls (SDM 25.8)</h3>
+<ul>
+<li><strong>Load MSRs on entry:</strong> the mirror of exit - an entry MSR-load area and count, applied as the guest starts.</li>
+<li><strong>IA-32e mode guest:</strong> whether the guest enters in 64-bit mode.</li>
+<li><strong>Load guest EFER / PAT / CET and similar:</strong> take these values from the guest-state fields instead of leaving the host's in place.</li>
+</ul>
+<h3>Event injection: the entry fields that deliver interrupts</h3>
+<p>Three entry fields let the hypervisor start the guest by delivering an event, exactly as if hardware had raised it at that moment:</p>
+<table>
+<tr><th style="width:36%">Field</th><th>What it carries</th></tr>
+<tr><td>VM-entry interruption-information field</td><td>Valid bit, event type (external interrupt, NMI, exception, software interrupt...), vector, and whether an error code is delivered.</td></tr>
+<tr><td>VM-entry exception error code</td><td>The error code, when the information field says one is delivered.</td></tr>
+<tr><td>VM-entry instruction length</td><td>Length of the software interrupt or exception instruction being injected, so the guest's saved RIP is correct.</td></tr>
+</table>
+<div class="callout"><p style="margin:0"><strong>Why this matters in practice:</strong> almost everything a hypervisor "does to" a guest - delivering a timer interrupt, injecting a page fault it resolved, raising a virtual NMI - goes through these three fields on the next entry. When you read KVM's <code>vmx_inject_irq()</code>, <code>vmx_inject_nmi()</code> and exception injection code, this is the hardware mechanism underneath.</p></div>
+<div class="foot"><span>Part 2 - The six areas</span><span>7</span></div>
+</div>
+<!-- PAGE 8 EXIT INFORMATION -->
+<div class="page">
+<div class="kicker">Part 2 - The six areas</div>
+<h2>Exit information: the CPU's note about why it stopped</h2>
+<p>This is the only area the hypervisor never writes. After every VM exit, the CPU fills it in, and the hypervisor's first job is to read it - starting with the exit reason, which acts like a dispatch number for everything else.</p>
+<table>
+<tr><th style="width:34%">Field</th><th>What it tells you</th></tr>
+<tr><td>Exit reason (<code>VM_EXIT_REASON</code>, <code>0x4402</code>)</td><td>Basic exit reason in bits 15:0 - for example 10 = CPUID, 18 = VMCALL, 48 = EPT violation, 49 = EPT misconfiguration. Bit 31 set means the "exit" was actually a failed VM entry.</td></tr>
+<tr><td>Exit qualification (<code>EXIT_QUALIFICATION</code>)</td><td>Reason-specific detail. For a CR access: which CR, which direction, which register. For an EPT violation: which access (read/write/fetch) and whether the address was translated. Its meaning changes completely with the reason - always read it together with the reason.</td></tr>
+<tr><td>Guest-linear address</td><td>Defined for exits such as EPT violations and task switches: the guest virtual address involved.</td></tr>
+<tr><td>Guest-physical address (<code>GUEST_PHYSICAL_ADDRESS</code>, <code>0x2400</code>)</td><td>Defined for EPT violation (48) and EPT misconfiguration (49): the guest-physical address that could not be translated. This is the address the hypervisor needs to map or emulate.</td></tr>
+<tr><td>VM-exit instruction length</td><td>Length of the instruction that caused the exit, for exits caused by an instruction. The hypervisor adds it to guest RIP to step over an emulated instruction. It is <em>not</em> defined for every reason - check the SDM table for the reason you have.</td></tr>
+<tr><td>VM-exit instruction information</td><td>Encoding details for instruction exits (for example INS/OUTS, VMX instructions): operand size, segment, register numbers.</td></tr>
+<tr><td>VM-exit interruption information and error code</td><td>If the exit was caused by an event (exception, NMI, external interrupt), this describes that event, mirroring the entry injection fields on page 7.</td></tr>
+<tr><td>IDT-vectoring information</td><td>If the exit happened while the CPU was already delivering an event through the guest IDT, this preserves that in-flight event so it is not lost.</td></tr>
+</table>
+<div class="callout note"><p style="margin:0"><strong>The discipline this area teaches:</strong> many exit-information fields are defined only for some exit reasons and are undefined for others. "Undefined" in the SDM means the CPU may leave any value there. Correct hypervisor code reads a field only when the SDM says it is defined for that exit reason - a rule worth applying whenever you read exit-handling code.</p></div>
+<div class="foot"><span>Part 2 - The six areas</span><span>8</span></div>
+</div>
+<!-- PAGE 9 ENCODINGS -->
+<div class="page tight">
+<div class="kicker">Part 3 - Using a VMCS</div>
+<h2>Field encodings: how VMREAD knows which field you mean</h2>
+<p>Because software cannot use offsets, every field is named by a 16-bit encoding passed to VMREAD and VMWRITE. The encoding is not arbitrary: its bits describe the field. Learning to split one encoding apart is a small skill that pays off every time you read VMX code or Appendix B of the SDM.</p>
+<h3>Anatomy of an encoding</h3>
+<table>
+<tr><th style="width:22%">Bits</th><th>Meaning</th></tr>
+<tr><td>9:1</td><td>Index - which field, within its type and access group.</td></tr>
+<tr><td>12:10</td><td>Type - 0 = control, 1 = read-only exit information, 2 = guest state, 3 = host state.</td></tr>
+<tr><td>14:13</td><td>Width - 0 = 16-bit, 1 = 64-bit, 2 = 32-bit, 3 = natural width (64-bit on a 64-bit CPU).</td></tr>
+<tr><td>0</td><td>For 64-bit fields, 0 = full field, 1 = high 32 bits only (used on 32-bit hosts).</td></tr>
+<tr><td>15</td><td>Reserved, always 0.</td></tr>
+</table>
+<h3>Worked decode: <code>0x2400</code> - guest-physical address</h3>
+<pre>0x2400 = 0010 0100 0000 0000b
+width bits 14:13 = 01  -&gt; 64-bit field
+type  bits 12:10 = 001 -&gt; read-only VM-exit information
+index bits  9:1  = ... -&gt; the GPA slot in that group
+bit 0 = 0 -&gt; full 64-bit field, not the high half</pre>
+<p>So before you even look the name up, the encoding itself tells you: this is a 64-bit, read-only, exit-information field. That matches page 8 - the CPU writes the guest-physical address on an EPT exit, and the hypervisor only reads it. Its neighbour <code>0x2401</code> is the same field's high half.</p>
+<h3>More encodings worth recognising on sight</h3>
+<table>
+<tr><th>Encoding</th><th>Field</th><th>Type from bits 12:10</th></tr>
+<tr><td><code>0x201A</code></td><td><code>EPT_POINTER</code></td><td>Control (0)</td></tr>
+<tr><td><code>0x2800</code></td><td><code>VMCS_LINK_POINTER</code></td><td>Guest state (2)</td></tr>
+<tr><td><code>0x4000</code></td><td><code>PIN_BASED_VM_EXEC_CONTROL</code></td><td>Control, 32-bit</td></tr>
+<tr><td><code>0x4402</code></td><td><code>VM_EXIT_REASON</code></td><td>Read-only exit information (1)</td></tr>
+<tr><td><code>0x6802</code></td><td><code>GUEST_CR3</code></td><td>Guest state (2)</td></tr>
+<tr><td><code>0x681E</code></td><td><code>GUEST_RIP</code></td><td>Guest state (2)</td></tr>
+<tr><td><code>0x6C16</code></td><td><code>HOST_RIP</code></td><td>Host state (3)</td></tr>
+</table>
+<p class="small">In the kernel these numbers are an enum in <code>arch/x86/include/asm/vmx.h</code> - for example <code>GUEST_PHYSICAL_ADDRESS = 0x00002400</code>. KVM code almost always uses the names, not the numbers; the numbers matter when you read the SDM or a raw trace.</p>
+<div class="foot"><span>Part 3 - Using a VMCS</span><span>9</span></div>
+</div>
+<!-- PAGE 10 LIFECYCLE -->
+<div class="page">
+<div class="kicker">Part 3 - Using a VMCS</div>
+<h2>The lifecycle: one setup, then a loop that never stops</h2>
+<p>A VMCS is not used by a single instruction. It moves through states, and confusing those states is the source of many beginner errors. Three words to keep separate: a VMCS can be <strong>current</strong> (loaded on this CPU with VMPTRLD), <strong>active</strong> (it is the current VMCS, or could become one), and <strong>launched</strong> (it has been entered at least once, so it must be resumed, not launched).</p>
+<div class="flow">
+<div class="step"><b>VMXON</b>Enter VMX operation, once per CPU</div>
+<div class="step"><b>Allocate</b>4 KB page, write revision ID</div>
+<div class="step"><b>VMCLEAR</b>Reset launch state to clear</div>
+<div class="step"><b>VMPTRLD</b>Make it the current VMCS</div>
+<div class="step"><b>VMWRITE</b>Fill all six areas</div>
+<div class="step"><b>VMLAUNCH</b>First entry only</div>
+</div>
+<h3>The running loop</h3>
+<pre>guest runs ................ until a VM exit condition fires
+VM exit:  CPU saves guest state into VMCS
+          CPU writes exit information into VMCS
+          CPU loads host state; RIP = HOST_RIP
+hypervisor: VMREAD exit reason, handle the event,
+          VMWRITE any changes (guest RIP, injection, ...)
+VMRESUME: re-enter the SAME VMCS (never VMLAUNCH again)
+... repeat thousands of times per second ...</pre>
+<ul>
+<li><strong>VMLAUNCH vs VMRESUME:</strong> VMLAUNCH is legal only on a VMCS whose launch state is "clear". After the first exit the state is "launched", and every later entry must use VMRESUME. Using the wrong one fails with an error, it does not corrupt anything.</li>
+<li><strong>VMCLEAR before moving or freeing:</strong> VMCLEAR writes the VMCS back to memory and marks it not active. A hypervisor must VMCLEAR a VMCS before migrating its vCPU to another physical CPU or freeing the page - otherwise the CPU may hold cached state for a page that no longer belongs to it.</li>
+<li><strong>VMPTRST and VMXOFF:</strong> VMPTRST reads back the current VMCS pointer. At shutdown, a hypervisor VMCLEARs every loaded VMCS and then executes VMXOFF to leave VMX operation.</li>
+<li><strong>Failure has two different shapes:</strong> VMfailInvalid and VMfailValid, reported through the flags register, with an error number in the VM-instruction error field. Separately, a VM-entry failure (exit reason bit 31) means the entry checks failed after the exit machinery had already started - it looks like an exit, not like an instruction failure.</li>
+</ul>
+<div class="callout"><p style="margin:0"><strong>In KVM:</strong> look for the <code>launched</code> flag in <code>struct loaded_vmcs</code> (<code>arch/x86/kvm/vmx/vmcs.h</code>). That one boolean is the launch state of this page's lifecycle, tracked in software, and it decides VMLAUNCH vs VMRESUME on every entry in <code>vmenter.S</code> / <code>vmx.c</code>.</p></div>
+<div class="foot"><span>Part 3 - Using a VMCS</span><span>10</span></div>
+</div>
+<!-- PAGE 11 WORKED EXAMPLE CPUID -->
+<div class="page">
+<div class="kicker">Part 3 - Using a VMCS</div>
+<h2>Worked example 1: a CPUID exit, end to end</h2>
+<p>CPUID is the friendliest exit to learn from: it always exits, it has no memory side effects, and the handling shows the whole loop from page 10 in miniature. The guest wants to know what CPU it is running on - and the hypervisor wants to control the answer, so it cannot let the hardware answer directly.</p>
+<h3>Step by step</h3>
+<ol>
+<li><strong>Guest executes CPUID</strong> with a leaf number in EAX (and sometimes ECX). VMX defines CPUID as unconditionally exiting, so no control bit is involved.</li>
+<li><strong>CPU performs the exit.</strong> It saves the guest state area - notably <code>GUEST_RIP</code> pointing at the CPUID instruction, and <code>GUEST_RSP</code> / <code>GUEST_RFLAGS</code>. It writes exit information: exit reason <strong>10</strong>, and a VM-exit instruction length for the instruction that exited. It loads the host state; execution continues at <code>HOST_RIP</code>, in the hypervisor.</li>
+<li><strong>Hypervisor reads the reason.</strong> In KVM, <code>vmx_handle_exit()</code> reads <code>VM_EXIT_REASON</code> and dispatches: reason 10 goes to the CPUID handler.</li>
+<li><strong>Hypervisor emulates.</strong> It reads the guest's general-purpose registers (kept in software by KVM, not in the VMCS), computes the CPUID result the guest is allowed to see - masking features the hypervisor does not want to expose - and writes the results into the guest's EAX, EBX, ECX and EDX.</li>
+<li><strong>Hypervisor advances RIP.</strong> It adds the exit instruction length to <code>GUEST_RIP</code> with VMWRITE, so the guest resumes <em>after</em> the CPUID instead of executing it again and exiting forever.</li>
+<li><strong>VMRESUME.</strong> The CPU reloads guest state from the VMCS. The guest continues, believing it executed CPUID on real hardware.</li>
+</ol>
+<div class="callout"><p style="margin:0"><strong>What to notice:</strong> three areas cooperated. Guest state gave the starting point and received the new RIP. Exit information said what happened (reason 10) and how long the instruction was. Host state decided where the hypervisor resumed. No execution-control bit played any part - which is itself the lesson: always check whether an exit is unconditional, bitmap-controlled, or control-bit-controlled before looking for "the bit".</p></div>
+<p class="small">Self-test while reading code: find KVM's CPUID exit handler and identify the exact line where guest RIP is advanced. If you can explain why that line must exist, you understand instruction-length handling.</p>
+<div class="foot"><span>Part 3 - Using a VMCS</span><span>11</span></div>
+</div>
+<!-- PAGE 12 WORKED EXAMPLE EPT -->
+<div class="page">
+<div class="kicker">Part 3 - Using a VMCS</div>
+<h2>Worked example 2: an EPT violation</h2>
+<p>EPT - Extended Page Tables - is the second level of address translation, controlled by the hypervisor. The guest's own page tables (rooted at <code>GUEST_CR3</code>) translate guest-virtual to guest-physical addresses. EPT, rooted at the <code>EPT_POINTER</code> control field, translates guest-physical to host-physical. When the second translation fails, the guest cannot be allowed to continue - and that failure is an EPT violation exit.</p>
+<pre>GUEST VIRTUAL -- guest page tables (GUEST_CR3) --&gt;
+GUEST PHYSICAL -- EPT (EPT_POINTER) --&gt; HOST PHYSICAL
+                      ^
+                      missing or not permitted here
+                      = EPT violation, exit reason 48</pre>
+<h3>Step by step</h3>
+<ol>
+<li><strong>Guest touches a guest-physical address</strong> that has no EPT mapping, or tries to write a read-only EPT page, or execute a non-executable one.</li>
+<li><strong>CPU exits with reason 48.</strong> Exit information now earns its keep: exit qualification says whether the access was a read, write or fetch, and whether the guest-physical address was already translated. <code>GUEST_PHYSICAL_ADDRESS</code> (<code>0x2400</code>) holds the exact faulting guest-physical address, and guest-linear address holds the virtual address if it is valid.</li>
+<li><strong>Hypervisor decides what the address means.</strong> Three common answers: (a) it is normal RAM that simply is not mapped yet - build the EPT entry and resume; (b) it is an emulated device region (MMIO) - emulate the access in software; (c) it is genuinely invalid - inject a fault or terminate the guest.</li>
+<li><strong>Resume.</strong> For (a) and (b), the hypervisor resumes the guest - for MMIO reads it also writes the value into the destination register, and for an emulated instruction it advances <code>GUEST_RIP</code> by the exit instruction length where that field is defined for the access.</li>
+</ol>
+<div class="callout"><p style="margin:0"><strong>EPT violation (48) vs EPT misconfiguration (49):</strong> a violation means the translation was attempted and the permissions or presence said no - a normal, everyday event. A misconfiguration means an EPT entry itself is malformed (reserved bits set, nonsense values) - a hypervisor bug, not a guest event. Both define the guest-physical address field; almost everything else about how you react differs.</p></div>
+<p class="small">This is also where "shadow paging" belongs in history: before EPT existed, hypervisors kept shadow copies of guest page tables to do this translation in software. EPT moved the second translation into hardware. Keep that separate from the shadow VMCS on the next page - the two "shadows" have nothing to do with each other.</p>
+<div class="foot"><span>Part 3 - Using a VMCS</span><span>12</span></div>
+</div>
+<!-- PAGE 13 NESTED -->
+<div class="page tight">
+<div class="kicker">Part 4 - Nested, code, practice</div>
+<h2>Nested VMX: three levels, two VMs, four VMCSs</h2>
+<p>Nested VMX means a guest is itself a hypervisor. The counting confuses everyone, so fix it once, visually:</p>
+<pre>L0 - the real hypervisor on bare metal (KVM). Not a VM.
+ +- L1 - VM number 1. A guest of L0 that runs its own hypervisor.
+     +- L2 - VM number 2. A guest of L1, running inside VM number 1.</pre>
+<p>Three levels, but only <strong>two VMs</strong>. L0 is a machine, not a VM. If you write your own hypervisor and run it as the guest, your hypervisor <em>is</em> L1 - writing it does not create an "L3". An L3 would be a VM inside L2, and nothing in normal nested work needs one.</p>
+<h3>The four VMCSs, kept separate</h3>
+<table>
+<tr><th style="width:18%">Name</th><th>What it is</th></tr>
+<tr><td><code>vmcs01</code></td><td>The real hardware VMCS L0 uses to run L1. The "01" reads as "level 0 runs level 1".</td></tr>
+<tr><td><code>vmcs12</code></td><td>The VMCS L1 <em>thinks</em> it created for L2. L1 is a guest, so its VMREAD/VMWRITE cannot touch real hardware VMCSs - L0 emulates them, keeping the data in a software struct, <code>struct vmcs12</code> in <code>vmcs12.h</code>. Its header comment says exactly this: it is the state the guest hypervisor keeps for a single nested guest.</td></tr>
+<tr><td><code>vmcs02</code></td><td>The real hardware VMCS L0 builds by merging vmcs01 and vmcs12, used to actually run L2 on the CPU. When L2 exits, L0 decides: handle it in L0, or reflect it to L1 by copying the results back into vmcs12 and entering L1.</td></tr>
+<tr><td>Shadow VMCS</td><td>A hardware VMCS whose address sits in a VMCS link pointer. With VMCS shadowing enabled, L1's VMREAD/VMWRITE for L2 can run directly against that shadow in hardware instead of exiting to L0 every time. It is a cache for VMCS accesses - nothing more.</td></tr>
+</table>
+<h3>The three "shadows" and EPTs that are not the same thing</h3>
+<table>
+<tr><th style="width:24%">Term</th><th>It is about</th><th>One line</th></tr>
+<tr><td>Shadow VMCS</td><td>VMCS access</td><td>A cached hardware copy of a VMCS, for fast VMREAD/VMWRITE.</td></tr>
+<tr><td>Shadow paging</td><td>Memory translation</td><td>Software copies of guest page tables, from before EPT existed. No VMCS involved.</td></tr>
+<tr><td>Nested EPT</td><td>Memory translation</td><td>Both levels use EPT: L2 guest-physical -&gt; (EPT12, L1's tables) -&gt; L1 addresses -&gt; (EPT02, L0's tables) -&gt; real host-physical.</td></tr>
+</table>
+<div class="foot"><span>Part 4 - Nested, code, practice</span><span>13</span></div>
+</div>
+<!-- PAGE 14 KVM MAP -->
+<div class="page">
+<div class="kicker">Part 4 - Nested, code, practice</div>
+<h2>Where the VMCS lives in KVM code</h2>
+<p>KVM never executes a raw VMREAD in open code scattered around the driver. It wraps the instructions in typed helpers, tracks each loaded VMCS in a struct, and keeps the nested software VMCS as a separate, clearly named type. Learn these five landmarks and you can navigate the whole subsystem.</p>
+<table>
+<tr><th style="width:34%">Landmark</th><th>Where and what</th></tr>
+<tr><td><code>vmcs_read16/32/64/l</code>, <code>vmcs_write*</code></td><td>The helpers every access goes through, in <code>arch/x86/kvm/vmx/vmx_ops.h</code>. Reading KVM code, <code>vmcs_read64(GUEST_PHYSICAL_ADDRESS)</code> <em>is</em> a VMREAD of encoding <code>0x2400</code>.</td></tr>
+<tr><td><code>struct loaded_vmcs</code></td><td><code>vmcs.h</code>: the hardware VMCS pointer, its shadow VMCS pointer, which CPU it is loaded on, and the <code>launched</code> flag from page 10. Also caches host state and control values that change rarely.</td></tr>
+<tr><td><code>struct vmcs12</code></td><td><code>vmcs12.h</code>: the software VMCS for nested guests. Unlike a hardware VMCS, this one <em>is</em> a readable C struct - that contrast is the whole point of page 13. Its fields are grouped exactly like the six areas.</td></tr>
+<tr><td><code>alloc_vmcs_cpu()</code> / <code>setup_vmcs_config()</code></td><td><code>vmx.c</code>: allocation of the 4 KB region and writing the revision ID; and reading the VMX capability MSRs to decide which control bits this CPU allows.</td></tr>
+<tr><td><code>vmx_handle_exit()</code> and <code>nested.c</code></td><td><code>vmx.c</code> dispatches on the exit reason for normal guests. <code>nested.c</code> contains the nested machinery: building vmcs02 from vmcs12, reflecting exits to L1, and emulating L1's VMX instructions.</td></tr>
+</table>
+<h3>A note about your own setup</h3>
+<p>Reading all of this needs no special hardware - the kernel source and the SDM are enough, and that is how the labs on the next page work. Running KVM yourself is different: KVM needs to be the hypervisor on real (or properly nested) hardware. If your Ubuntu runs as a guest under Hyper-V, Hyper-V is L0 there, not KVM - Ubuntu is just a guest, and KVM inside it would need Hyper-V to expose nested virtualisation first, which adds extra levels and makes timing-sensitive experiments slow and confusing. For hands-on running, a bare-metal Linux install is the clean L0. For learning the VMCS itself, source reading comes first anyway.</p>
+<div class="callout"><p style="margin:0"><strong>Reading habit:</strong> whenever a KVM function name mentions a field - for example a getter for the EPT pointer - translate it back to the encoding and the SDM section. Code name, encoding, manual section: keeping all three attached to each field is what turns code reading into VMX knowledge. The appendix on pages 17-18 gives you the exact sections and lines to start from.</p></div>
+<div class="foot"><span>Part 4 - Nested, code, practice</span><span>14</span></div>
+</div>
+<!-- PAGE 15 LABS -->
+<div class="page">
+<div class="kicker">Part 4 - Nested, code, practice</div>
+<h2>Practice: five labs you can do with source alone</h2>
+<p>Each lab needs only the Intel SDM (Volume 3) and a Linux kernel tree at <code>arch/x86/kvm/vmx/</code>. Write your answers down; the self-check on the next page grades the ideas behind them.</p>
+<div class="q"><p><strong>Lab 1 - Decode by hand.</strong> Decode encodings <code>0x201A</code>, <code>0x4000</code>, <code>0x4402</code>, <code>0x681E</code> and <code>0x6C16</code> using only the bit layout on page 9. Then check yourself against the enum in <code>arch/x86/include/asm/vmx.h</code>. You pass when you can predict the type group before looking each one up.</p></div>
+<div class="q"><p><strong>Lab 2 - Follow one field through its life.</strong> Pick <code>GUEST_RIP</code>. Find where KVM writes it before launch, where exit handlers read it, and one place a handler writes it back changed. Write one sentence for each: who wrote it, the CPU or KVM, and why.</p></div>
+<div class="q"><p><strong>Lab 3 - Map a handler to its fields.</strong> Choose one exit handler in <code>vmx.c</code> (CPUID is a good first choice). List every VMCS field it touches, direct or through helpers, and label each read or write, and each of the six areas it belongs to.</p></div>
+<div class="q"><p><strong>Lab 4 - Controls from capability.</strong> Read how KVM builds the primary execution controls from the capability MSRs. Find one control bit that is forced on by hardware, one that is optional, and one secondary control that is cleared because its prerequisite is missing. Explain each in one sentence.</p></div>
+<div class="q"><p><strong>Lab 5 - Nested translation.</strong> Open <code>struct vmcs12</code> in <code>vmcs12.h</code>. Find its guest-state, control and exit-information fields and match five of them to hardware encodings. Then, in your own words, write the path of one L2 exit: vmcs02 exit, L0 decision, reflection into vmcs12, entry into L1. If your explanation needs an "L3", redo it using page 13.</p></div>
+<div class="callout"><p style="margin:0"><strong>How to know a lab is done:</strong> you can explain it out loud, in plain words, without naming a single line number. Line numbers are for finding things again - understanding is being able to say what the CPU does, in what order, and why.</p></div>
+<div class="foot"><span>Part 4 - Nested, code, practice</span><span>15</span></div>
+</div>
+<!-- PAGE 16 SELF CHECK + GLOSSARY -->
+<div class="page tight">
+<div class="kicker">Part 4 - Nested, code, practice</div>
+<h2>Self-check, glossary, and where to read next</h2>
+<div class="q"><p><strong>1. Why can't a hypervisor just read a VMCS as a C struct?</strong></p><p class="ans">The data area's layout is undocumented and implementation-specific. Only the first 8 bytes (revision ID, shadow indicator, abort indicator) have a defined layout. Everything else is accessed by encoding, with VMREAD and VMWRITE. KVM's readable <code>struct vmcs12</code> is the exception that proves the rule: it is a software emulation for nested guests, not a hardware VMCS.</p></div>
+<div class="q"><p><strong>2. A guest just exited. Name, in order, three things the CPU already did before any hypervisor code ran.</strong></p><p class="ans">It saved the guest state area, it wrote the exit information (reason and related fields), and it loaded the host state - so hypervisor code starts at HOST_RIP, on HOST_RSP, with host control registers already in place.</p></div>
+<div class="q"><p><strong>3. When is VMLAUNCH used, and when VMRESUME?</strong></p><p class="ans">VMLAUNCH only for the first entry of a VMCS whose launch state is clear (after VMCLEAR). Every entry after the first exit uses VMRESUME.</p></div>
+<div class="q"><p><strong>4. You need to deliver a timer interrupt to a running guest. Which fields do you use?</strong></p><p class="ans">The VM-entry controls and injection fields: set the entry interruption-information field (valid, type = external interrupt, the vector), and let the next VM entry deliver it. No guest code runs to "receive" it - the CPU delivers it as part of entry.</p></div>
+<div class="q"><p><strong>5. Nested setup: how many VMs are running, and what is vmcs02?</strong></p><p class="ans">Two VMs - L1 inside L0, and L2 inside L1. vmcs02 is the real hardware VMCS that L0 builds by merging L1's settings (vmcs12) with its own, and uses to run L2 on the CPU.</p></div>
+<h3>Short glossary</h3>
+<p class="small" style="margin-bottom:2mm"><strong>VMX root / non-root:</strong> the two processor modes - hypervisor and guest. <strong>VMPTRLD:</strong> load a VMCS pointer, making that VMCS current. <strong>EPT:</strong> Extended Page Tables, guest-physical to host-physical translation. <strong>VPID:</strong> virtual-processor identifier, tags TLB entries per vCPU. <strong>Unrestricted guest:</strong> secondary control letting a guest run real mode and unpaged code. <strong>Reflect an exit:</strong> in nested VMX, deliver an L2 exit to L1 instead of L0 handling it. <strong>VMX abort:</strong> a fatal VMX failure, recorded in the VMCS header - not a normal exit.</p>
+<h3>Reading map - SDM Volume 3</h3>
+<p class="small">Start with Chapter 24 (introduction to VMX) and Chapter 25 (the VMCS itself: format in 25.2, organisation in 25.3, all six areas in 25.4-25.9, VMCS types in 25.10, and software use in 25.11 - in the same order as Part 2 of this guide). Then Chapter 26 (VMX non-root operation), Chapter 27 (VM entries), Chapter 28 (VM exits), Chapter 29 (EPT and address translation), Chapter 30 (APIC virtualisation) and Chapter 31 (the VMX instruction reference). Appendix B holds the full field-encoding table used on page 9, and Appendix A.9 covers VMCS enumeration. Pages 17-18 map each of these to kernel code.</p>
+<div class="foot"><span>VMCS Study Guide - Learn the VMCS</span><span>16</span></div>
+</div>
+<!-- PAGE 17 APPENDIX A SDM MAP -->
+<div class="page tight">
+<div class="kicker">Appendix A - Read the manual in the right place</div>
+<h2>Corrected SDM map: it is Chapter 25, not 24</h2>
+<p>An external study note listed the VMCS material as Chapter 24. That was right in an older SDM edition, but in your copy - Order 325384-078US, December 2022 - a chapter sits before it, so the VMCS chapter is <strong>Chapter 25</strong>. The section numbers inside the chapter are the same; only the chapter number shifted by one. Use this table for that copy.</p>
+<table>
+<tr><th style="width:30%">Topic</th><th style="width:22%">Note said</th><th>Correct in Dec 2022 copy</th></tr>
+<tr><td>VMCS chapter</td><td>Ch. 24</td><td><strong>Ch. 25</strong> - Ch. 24 is Introduction to VMX; 24.5 is only a short VMCS overview</td></tr>
+<tr><td>Format of the VMCS region</td><td>24.2</td><td><strong>25.2</strong></td></tr>
+<tr><td>Organisation of VMCS data</td><td>-</td><td><strong>25.3</strong></td></tr>
+<tr><td>The six areas</td><td>-</td><td><strong>25.4</strong> guest, <strong>25.5</strong> host, <strong>25.6</strong> execution controls, <strong>25.7</strong> exit controls, <strong>25.8</strong> entry controls, <strong>25.9</strong> exit information</td></tr>
+<tr><td>VMCS types</td><td>listed as launch state</td><td><strong>25.10</strong> - VMCS Types: Ordinary and Shadow</td></tr>
+<tr><td>Software use, launch state</td><td>24.11</td><td><strong>25.11.1</strong> - Software Use of VMCS; clear / launched lives here</td></tr>
+<tr><td>VMREAD / VMWRITE and encodings</td><td>24.11</td><td><strong>25.11.2</strong></td></tr>
+<tr><td>Field Encoding in VMCS</td><td>Appendix B</td><td><strong>Appendix B - correct</strong></td></tr>
+<tr><td>VMCS enumeration, <code>IA32_VMX_VMCS_ENUM</code></td><td>Appendix A.9</td><td><strong>Appendix A.9 - correct</strong></td></tr>
+</table>
+<div class="callout"><p style="margin:0"><strong>How to use it:</strong> when a blog, note or older book says "SDM 24.2" or "24.11" for VMCS, read it as 25.2 or 25.11 in your copy. Check the edition on the cover before trusting any chapter number.</p></div>
+<div class="foot"><span>Appendix A - SDM map</span><span>17</span></div>
+</div>
+<!-- PAGE 18 APPENDIX B KERNEL MAP -->
+<div class="page tight">
+<div class="kicker">Appendix B - Map it to kernel code</div>
+<h2>Kernel map, verified at HEAD 9437ee8b6</h2>
+<p>Checked in the local Linux clone. Line numbers are for that HEAD; they drift as code moves, so search by function name if a line has shifted.</p>
+<h3><code>arch/x86/kvm/vmx/vmx_ops.h</code> - the VMREAD / VMWRITE helpers</h3>
+<table>
+<tr><th style="width:38%">Function</th><th style="width:14%">Line</th><th>What it does</th></tr>
+<tr><td><code>__vmcs_readl</code> / <code>__vmcs_writel</code></td><td>91 / 222</td><td>Raw helpers underneath the typed wrappers</td></tr>
+<tr><td><code>vmcs_read16 / 32 / 64</code></td><td>154 / 162 / 170</td><td>Typed reads; <code>vmcs_readl</code> is at 182</td></tr>
+<tr><td><code>vmcs_write16 / 32 / 64</code></td><td>227 / 236 / 245</td><td>Typed writes; <code>vmcs_writel</code> is at 257</td></tr>
+<tr><td><code>vmcs_clear</code></td><td>286</td><td>Runs <code>vmclear</code> on the VMCS physical address</td></tr>
+<tr><td><code>vmcs_load</code></td><td>293</td><td>Runs <code>vmptrld</code> on the VMCS physical address</td></tr>
+</table>
+<h3><code>arch/x86/kvm/vmx/vmcs.h</code> - decoding an encoding</h3>
+<table>
+<tr><th style="width:38%">Item</th><th style="width:14%">Line</th><th>What it does</th></tr>
+<tr><td><code>enum vmcs_field_width</code></td><td>169</td><td>The width values from encoding bits 13-14</td></tr>
+<tr><td><code>vmcs_field_width()</code></td><td>176</td><td>Decodes width from bits 13-14 (page 9)</td></tr>
+<tr><td><code>vmcs_field_readonly()</code></td><td>183</td><td>Checks bits 10-11 for a read-only field</td></tr>
+<tr><td><code>vmcs_field_index()</code></td><td>191</td><td>Extracts the field index</td></tr>
+</table>
+<h3><code>arch/x86/include/asm/vmx.h</code> and <code>nested.c</code></h3>
+<table>
+<tr><th style="width:38%">Item</th><th style="width:14%">Line</th><th>What it is</th></tr>
+<tr><td><code>enum vmcs_field</code></td><td>212</td><td>The full encoding list matching SDM Appendix B</td></tr>
+<tr><td><code>GUEST_PHYSICAL_ADDRESS</code></td><td>286</td><td><code>= 0x00002400</code> - the field decoded on page 9</td></tr>
+<tr><td><code>VM_EXIT_REASON</code></td><td>336</td><td><code>= 0x00004402</code></td></tr>
+<tr><td><code>MSR_IA32_VMX_VMCS_ENUM</code></td><td>nested.c 1599, 1671</td><td>Handled in nested VMX code, not as an enum entry in vmx.h</td></tr>
+</table>
+<div class="callout warn"><p style="margin:0"><strong>Not in the kernel:</strong> <code>src/vmx.rs</code> does not exist in this tree. That path is from a Rust hypervisor project, not Linux KVM - the kernel side here is all C, so drop that line when mapping to the kernel.</p></div>
+<p class="small">Worked path: topic in SDM 25.9 (exit information) -&gt; field <code>GUEST_PHYSICAL_ADDRESS = 0x2400</code> in vmx.h:286 -&gt; read it in KVM with <code>vmcs_read64()</code> via vmx_ops.h:170.</p>
+<div class="foot"><span>Appendix B - Kernel map</span><span>18</span></div>
+</div>
+</body>
+</html>

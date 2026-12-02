@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Async Rust - Chapter 3, 2026 Version: Building Your Own Async Runtime</title>
+<style>
+@page{size:A4;margin:0}
+*{box-sizing:border-box;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+body{margin:0;font-family:'Liberation Sans','Noto Sans',sans-serif;color:#1c232e;background:#fff;font-size:10.5pt;line-height:1.55}
+.page{min-height:297mm;padding:18mm 18mm 16mm 18mm;position:relative;overflow:hidden}
+h1,h2,h3{font-family:'Liberation Serif','Noto Serif',serif;line-height:1.15;color:#14202e}
+h2{font-size:22pt;margin:0 0 4mm 0}
+h3{font-size:13pt;margin:5mm 0 2mm 0}
+p{margin:0 0 3mm 0}
+.lede{font-size:12pt;line-height:1.5;color:#3d4a5a}
+.kicker{font-size:8.5pt;letter-spacing:.18em;text-transform:uppercase;color:#9c4221;font-weight:700;margin-bottom:4mm}
+.rule{height:3px;background:#9c4221;width:18mm;margin:4mm 0}
+pre{background:#171d26;color:#eef2f6;padding:4mm 4.5mm;border-radius:2mm;font-family:'Liberation Mono',monospace;font-size:8.4pt;line-height:1.45;white-space:pre-wrap;word-break:break-word;margin:3mm 0}
+pre .c{color:#9fb0c3} pre .k{color:#f0a35e} pre .s{color:#a8d8a8}
+code{font-family:'Liberation Mono',monospace;font-size:9pt;background:#f3efe9;padding:.4mm 1.2mm;border-radius:1mm}
+pre code{background:none;padding:0;font-size:inherit;color:inherit}
+.callout{border-left:3.5px solid #9c4221;background:#fdf3ec;padding:3.5mm 4mm;margin:4mm 0}
+.callout.teal{border-color:#0f766e;background:#ecfdf8}
+.callout.red{border-color:#b42318;background:#fef2f2}
+.callout p:last-child{margin-bottom:0}
+.callout strong.lab{display:block;font-size:8.5pt;letter-spacing:.12em;text-transform:uppercase;margin-bottom:1.5mm}
+table{width:100%;border-collapse:collapse;margin:3mm 0;font-size:9.5pt}
+th{text-align:left;background:#14202e;color:#fff;padding:2.2mm 2.5mm;font-size:8.5pt;letter-spacing:.06em;text-transform:uppercase}
+td{padding:2.2mm 2.5mm;border-bottom:1px solid #dde2e8;vertical-align:top}
+ul,ol{margin:1mm 0 3mm 5mm;padding:0} li{margin-bottom:1.6mm}
+.foot{position:absolute;bottom:10mm;left:18mm;right:18mm;display:flex;justify-content:space-between;font-size:8pt;color:#7a8696;border-top:1px solid #e3e7ec;padding-top:2mm}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:5mm}
+.tag{display:inline-block;font-size:8pt;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:#14202e;color:#fff;padding:1mm 2.5mm;border-radius:99px}
+.small{font-size:9pt;color:#546274}
+.check li{list-style:none} .check{margin-left:0}
+.diagram{background:#f6f3ef;border:1px solid #e5ddd2;border-radius:2mm;padding:3mm 4mm;font-family:'Liberation Mono',monospace;font-size:8.5pt;line-height:1.45;white-space:pre-wrap}
+.compact pre{padding:2.8mm 3.5mm;line-height:1.38}
+.compact h2{margin-bottom:2mm} .compact p{margin-bottom:2mm} .compact table{margin:2mm 0}
+</style></head><body>
+
+<!-- PAGE 1 COVER -->
+<section class="page">
+<div class="kicker">Async Rust &middot; O'Reilly companion code &middot; Rebuilt for 2026</div>
+<h1 style="font-size:38pt;margin:6mm 0 3mm 0">Chapter 3<br>Building Your<br>Own Async Runtime</h1>
+<div class="rule"></div>
+<p class="lede">From one queue and one worker thread to priority queues, work sharing, a <code>join!</code> macro, a configurable runtime, and background processes - rebuilt stage by stage from the code, and updated for Rust in 2026.</p>
+<div class="callout"><strong class="lab">What this chapter is</strong>
+<p>This is a chapter built from code. Every section follows one folder in <code>async_rust/chapter_3</code> of the companion repository for <i>Async Rust</i> by Maxwell Flitton and Caroline Morton. Nothing here is invented around the code: if a folder does not do it, this chapter says so.</p></div>
+<table><tr><th style="width:34%">2026 baseline</th><th>What it means for you</th></tr>
+<tr><td><strong>Rust 1.100.0</strong><br><span class="small">Released 12 November 2026</span></td><td>Current stable when this edition was prepared. You do not need 1.100 exactly - you need 1.85 or newer.</td></tr>
+<tr><td><strong>Edition 2024</strong></td><td>Stable since Rust 1.85.0 on 20 February 2025. The original code uses Edition 2021. One change in 2024 is safety-critical for this chapter - see page 3.</td></tr>
+<tr><td><strong>async-task 4.7.1 &middot; futures-lite 2.x &middot; flume 0.11</strong></td><td>Updated from the original pins: async-task 4.4.0, futures-lite 1.12.0, flume 0.10.14. The APIs used here did not break.</td></tr></table>
+<p><strong>Who it is for.</strong> You know what a <code>Future</code> is, you have seen <code>poll</code>, <code>Poll::Pending</code> and <code>Poll::Ready</code>, and you have used Tokio or <code>block_on</code> without knowing what sits underneath. By the end you will have written the underneath.</p>
+<p><strong>What you will build.</strong> A small multi-threaded runtime of your own: it spawns tasks, queues them by priority, steals work when a queue is empty, joins tasks, can be configured, and can run a background process detached from any handle.</p>
+<div class="foot"><span>Async Rust - Chapter 3, 2026 Version</span><span>Source code: github.com/maxwellflitton/async-rust-oreilly</span><span>1</span></div>
+</section>
+<!-- PAGE 2 ROADMAP -->
+<section class="page">
+<div class="kicker">Chapter map</div>
+<h2>Seven stages, one runtime</h2>
+<p class="lede">Each folder adds exactly one idea and leaves everything else alone. That is why the code is worth reading in order - you can see the runtime grow.</p>
+<table><tr><th>Stage</th><th>Folder</th><th>The one new idea</th></tr>
+<tr><td><strong>1</strong></td><td><code>building-our-own-async-queue</code></td><td>One global queue, one worker thread, a <code>spawn_task</code> function.</td></tr>
+<tr><td><strong>2</strong></td><td><code>increasing-workers-and-queues</code></td><td>Two priority queues - High and Low - and more workers.</td></tr>
+<tr><td><strong>3</strong></td><td><code>task-stealing</code></td><td>Idle workers look in the other queue instead of sitting empty.</td></tr>
+<tr><td><strong>4</strong></td><td><code>refactoring-our-spawn-task-function</code></td><td>Priority becomes an argument, and a macro hides the default.</td></tr>
+<tr><td><strong>5</strong></td><td><code>creating-out-own-join-macro</code></td><td><code>join!</code> and <code>try_join!</code> macros for waiting on tasks.</td></tr>
+<tr><td><strong>6</strong></td><td><code>configuring-our-runtime</code></td><td>A <code>Runtime</code> builder that sizes the worker pools.</td></tr>
+<tr><td><strong>7</strong></td><td><code>running-background-processes</code></td><td>A detached background process that never finishes.</td></tr></table>
+<h3>How to read this chapter</h3>
+<ul>
+<li><strong>Type the code, do not just read it.</strong> Each stage is one small <code>main.rs</code>. Run it, watch the print order, then change one number.</li>
+<li><strong>Watch for the warning boxes.</strong> They mark where the original code teaches the right idea with a shortcut you should not copy into real work.</li>
+<li><strong>Watch for the 2026 notes.</strong> They mark where the language or the ecosystem has moved since the original code was written.</li>
+</ul>
+<div class="callout teal"><strong class="lab">The promise of the chapter</strong><p>A runtime is not magic. It is a queue, a way to put a task back on that queue when it is woken, and threads that take tasks off the queue and poll them. Everything else in this chapter - priorities, stealing, configuration - is decoration on those three parts.</p></div>
+<div class="foot"><span>Chapter map</span><span>Async Rust - Chapter 3, 2026</span><span>2</span></div>
+</section>
+
+<!-- PAGE 3 SETUP -->
+<section class="page">
+<div class="kicker">Before you start</div>
+<h2>Set up for 2026, not 2024</h2>
+<p>Check your toolchain first, then start from an updated <code>Cargo.toml</code>. The original projects all share the same three dependencies.</p>
+<pre><code>$ rustup update stable
+$ rustc --version
+<span class="c"># rustc 1.100.0 or newer is ideal;
+# anything from 1.85.0 up runs this chapter</span></code></pre>
+<pre><code><span class="c"># Cargo.toml - 2026 version</span>
+[package]
+name = <span class="s">"building-our-own-async-queue"</span>
+version = <span class="s">"0.1.0"</span>
+edition = <span class="s">"2024"</span>
+rust-version = <span class="s">"1.85"</span>
+
+[dependencies]
+async-task = <span class="s">"4.7"</span>
+futures-lite = <span class="s">"2"</span>
+flume = <span class="s">"0.11"</span></code></pre>
+<h3>What changed, and why it matters here</h3>
+<table><tr><th>Change</th><th>Effect on this chapter</th></tr>
+<tr><td>Edition 2024</td><td><code>std::env::set_var</code> is now an <code>unsafe</code> function. Stage 6 uses it to pass worker counts, so the original code will not compile unchanged on Edition 2024. Page 11 shows the fix - and a better design that avoids it.</td></tr>
+<tr><td><code>LazyLock</code> in std</td><td>Already used by the original code and still the right tool. No <code>once_cell</code> or <code>lazy_static</code> crate is needed.</td></tr>
+<tr><td>Dependency bumps</td><td><code>async_task::spawn</code>, <code>flume::unbounded</code> and <code>futures_lite::future::block_on</code> keep the same shape. Bump the versions, keep the code.</td></tr></table>
+<div class="callout red"><strong class="lab">Do not skip this</strong><p>If you copy Stage 6 exactly as written and change only the edition, the compiler will stop you - on purpose. Setting an environment variable while other threads may be reading it is a data race in C-backed environments. Treat that error as the chapter teaching you something, not as friction.</p></div>
+<div class="foot"><span>Setup for 2026</span><span>Async Rust - Chapter 3, 2026</span><span>3</span></div>
+</section>
+<!-- PAGE 4 MENTAL MODEL -->
+<section class="page compact">
+<div class="kicker">The mental model</div>
+<h2>A runtime is a queue plus a promise to come back</h2>
+<p class="lede">Hold this picture and every stage that follows is a small edit to it.</p>
+<div class="diagram">  your code                the runtime
+  ---------                -----------
+  spawn_task(future)
+        |
+        v
+  async_task::spawn(future, schedule)
+        |                    |
+        v                    v
+     Task&lt;T&gt;             Runnable
+   (handle you          (the thing that
+    await / block_on)    can be polled)
+                             |
+                    schedule(runnable)
+                             v
+                      [  QUEUE  ]  &lt;-- flume channel
+                             |
+                             v
+                      worker thread
+                      runnable.run()  --&gt; poll()
+                             |
+                Pending + waker registered
+                             |
+                    waker.wake() later
+                             v
+                    schedule(runnable) again</div>
+<h3>Three words you will use all chapter</h3>
+<table><tr><th>Word</th><th>Meaning in this code</th></tr>
+<tr><td><code>Runnable</code></td><td>A task packaged so the executor can poll it once. Calling <code>run()</code> polls the future inside it.</td></tr>
+<tr><td><code>Task&lt;T&gt;</code></td><td>The handle left with the caller. It is itself a future: <code>block_on(task)</code> waits for the spawned future's output. Drop it without detaching and the task is cancelled.</td></tr>
+<tr><td><code>schedule</code></td><td>A closure you hand to <code>async_task</code>. Every time the task needs to run - first time, and every wake - <code>async_task</code> calls this closure with the <code>Runnable</code>. Your runtime is, in large part, this closure.</td></tr></table>
+<div class="callout"><strong class="lab">Why async-task does the hard part</strong><p><code>async-task</code> handles the unsafe task allocation, the waker, and the state machine that moves a future between Runnable and Task. You handle policy: where Runnables wait, how many threads poll them, and which queue goes first. That split - mechanism from policy - is how real runtimes are built too.</p></div>
+<div class="foot"><span>The mental model</span><span>Async Rust - Chapter 3, 2026</span><span>4</span></div>
+</section>
+
+<!-- PAGE 5 STAGE 1 -->
+<section class="page">
+<div class="kicker">Stage 1 &middot; building-our-own-async-queue</div>
+<h2>One queue, one worker is already a runtime</h2>
+<p>The first project is about 70 lines. A static flume channel is created once, a single thread loops receiving Runnables, and <code>spawn_task</code> connects a future to that queue.</p>
+<pre><code><span class="k">fn</span> spawn_task&lt;F, T&gt;(future: F) -&gt; Task&lt;T&gt;
+<span class="k">where</span> F: Future&lt;Output = T&gt; + Send + 'static,
+      T: Send + 'static,
+{
+  <span class="k">static</span> QUEUE: LazyLock&lt;flume::Sender&lt;Runnable&gt;&gt; =
+    LazyLock::new(|| {
+      <span class="k">let</span> (tx, rx) = flume::unbounded::&lt;Runnable&gt;();
+      thread::spawn(<span class="k">move</span> || {
+        <span class="k">while let</span> Ok(runnable) = rx.recv() {
+          <span class="k">let</span> _ = catch_unwind(|| runnable.run());
+        }
+      });
+      tx
+    });
+
+  <span class="k">let</span> schedule = |runnable| QUEUE.send(runnable).unwrap();
+  <span class="k">let</span> (runnable, task) = async_task::spawn(future, schedule);
+  runnable.schedule();
+  task
+}</code></pre>
+<h3>Read it in four moves</h3>
+<ol>
+<li><strong><code>LazyLock</code> builds the queue once.</strong> The first call to <code>spawn_task</code> creates the channel and the worker thread. Every later call reuses them.</li>
+<li><strong>The worker does one thing.</strong> <code>rx.recv()</code> blocks until a Runnable arrives, then <code>runnable.run()</code> polls it. <code>catch_unwind</code> means one panicking task does not kill the worker - or the runtime.</li>
+<li><strong><code>schedule</code> is the wake path.</strong> When a future returns <code>Pending</code> and later wakes itself, <code>async_task</code> calls this closure to put the Runnable back on the same queue.</li>
+<li><strong>The first poll is explicit.</strong> <code>runnable.schedule()</code> queues the Runnable you got back from <code>spawn</code>; without it, nothing would ever run.</li>
+</ol>
+<div class="foot"><span>Stage 1 - One queue, one worker</span><span>Async Rust - Chapter 3, 2026</span><span>5</span></div>
+</section>
+<!-- PAGE 6 STAGE 1B -->
+<section class="page">
+<div class="kicker">Stage 1, continued</div>
+<h2>Run it, then notice what it gets wrong on purpose</h2>
+<p><code>main</code> spawns two hand-written futures and one <code>async</code> block, sleeps, then blocks on each handle in turn.</p>
+<pre><code><span class="k">fn</span> main() {
+  <span class="k">let</span> t_one   = spawn_task(CounterFuture { count: 0 });
+  <span class="k">let</span> t_two   = spawn_task(CounterFuture { count: 0 });
+  <span class="k">let</span> t_three = spawn_task(<span class="k">async</span> {
+    async_fn().<span class="k">await</span>; async_fn().<span class="k">await</span>;
+    async_fn().<span class="k">await</span>; async_fn().<span class="k">await</span>;
+  });
+  future::block_on(t_one);
+  future::block_on(t_two);
+  future::block_on(t_three);
+}</code></pre>
+<p><code>CounterFuture</code> counts its own polls: it increments, prints, wakes itself with <code>cx.waker().wake_by_ref()</code>, and returns <code>Pending</code> until the count reaches 3, when it returns <code>Ready(3)</code>. It is the smallest future that shows the poll - wake - poll cycle without any I/O.</p>
+<div class="callout red"><strong class="lab">Teaching shortcut - do not copy</strong>
+<p><code>CounterFuture::poll</code> and <code>async_fn</code> both call <code>std::thread::sleep</code> for a full second <i>inside</i> async code. That blocks the only worker thread: while it sleeps, no other task can be polled. It makes the output slow and easy to follow, which is why it is in a teaching example. In real code, never sleep or do blocking work in <code>poll</code>. Await a timer instead, or move blocking work to a blocking thread pool.</p></div>
+<div class="callout"><strong class="lab">Try it</strong><p>Print <code>QUEUE.len()</code> after each spawn, as the original does in a debug line. Then spawn ten counter futures. With one worker and one-second polls, you can watch the queue behave like a single checkout line: correct, fair, and slow. That bottleneck is the reason Stage 2 exists.</p></div>
+<p><strong>What Stage 1 proves.</strong> You do not need Tokio to run async code. You need a queue, a schedule closure, and one thread willing to call <code>run()</code>. Everything from here is about making that less of a bottleneck - without losing the simplicity that makes it understandable.</p>
+<div class="foot"><span>Stage 1, continued</span><span>Async Rust - Chapter 3, 2026</span><span>6</span></div>
+</section>
+
+<!-- PAGE 7 STAGE 2 -->
+<section class="page">
+<div class="kicker">Stage 2 &middot; increasing-workers-and-queues</div>
+<h2>Priority only works if someone labels the work</h2>
+<p>Stage 2 splits the single queue in two - <code>HIGH_QUEUE</code> with two workers and <code>LOW_QUEUE</code> with one - and asks a new question: how does <code>spawn_task</code> know which queue a future belongs in?</p>
+<p>The answer in this folder is a trait the future itself implements:</p>
+<pre><code><span class="k">#[derive(Debug, Clone, Copy)]</span>
+<span class="k">enum</span> FutureType { High, Low }
+
+<span class="k">trait</span> FutureOrderLabel: Future {
+  <span class="k">fn</span> get_order(&amp;self) -&gt; FutureType;
+}
+
+<span class="k">struct</span> CounterFuture { count: u32, order: FutureType }
+
+<span class="k">impl</span> FutureOrderLabel <span class="k">for</span> CounterFuture {
+  <span class="k">fn</span> get_order(&amp;self) -&gt; FutureType { self.order }
+}</code></pre>
+<p><code>spawn_task</code> then requires <code>F: Future + FutureOrderLabel</code>, matches on <code>future.get_order()</code>, and picks <code>schedule_high</code> or <code>schedule_low</code>. Each queue gets its own cloned flume receiver per worker, and workers loop on blocking <code>recv()</code> - no polling, no sleeping when idle.</p>
+<h3>What to take from this design - and what not to</h3>
+<ul>
+<li><strong>Good:</strong> priority is explicit data (<code>FutureType</code>), worker counts differ by priority, and idle workers block instead of spinning.</li>
+<li><strong>Awkward:</strong> every future must implement your trait before it can be spawned. An ordinary <code>async { ... }</code> block cannot, which is why <code>main</code> in this folder can only spawn a labelled <code>CounterFuture</code> - the async-block examples from Stage 1 are commented out.</li>
+<li><strong>Lesson:</strong> an API that the common case cannot use will be refactored. Keep this failure in mind; Stage 4 fixes exactly it.</li>
+</ul>
+<div class="foot"><span>Stage 2 - Priority queues</span><span>Async Rust - Chapter 3, 2026</span><span>7</span></div>
+</section>
+<!-- PAGE 8 STAGE 3 -->
+<section class="page">
+<div class="kicker">Stage 3 &middot; task-stealing</div>
+<h2>This is work sharing, not Tokio-style stealing</h2>
+<p class="lede">The folder is called task-stealing. Read the worker loop closely and name what it actually does - that honesty is more useful than the label.</p>
+<pre><code><span class="c">// a "high" worker, simplified</span>
+loop {
+  <span class="k">match</span> high_receiver.try_recv() {
+    Ok(runnable) =&gt; { <span class="k">let</span> _ = catch_unwind(|| runnable.run()); }
+    Err(_) =&gt; <span class="k">match</span> low_receiver.try_recv() {
+      Ok(runnable) =&gt; { <span class="k">let</span> _ = catch_unwind(|| runnable.run()); }
+      Err(_) =&gt; thread::sleep(Duration::from_millis(100)),
+    }
+  }
+}</code></pre>
+<p>Both queues are now shared channels - one <code>HIGH_CHANNEL</code> and one <code>LOW_CHANNEL</code>, each with a single sender and a clonable receiver. Every worker tries its own queue first with non-blocking <code>try_recv()</code>. If that queue is empty, it tries the other queue. Only if both are empty does it sleep for 100 ms and try again. Low workers mirror the same logic, low first, then high.</p>
+<h3>How this differs from a production work-stealing scheduler</h3>
+<table><tr><th>This chapter</th><th>Tokio multi-thread, for contrast</th></tr>
+<tr><td>Two global shared queues; all workers compete for the same channel.</td><td>Each worker owns a local queue; tasks usually stay with their worker and keep cache locality.</td></tr>
+<tr><td>An idle worker polls the other global queue every 100 ms.</td><td>An idle worker steals roughly half the tasks from a busy worker's local queue.</td></tr>
+<tr><td>Polling loop wastes wake-ups and adds up to 100 ms of latency before an idle worker notices cross-queue work.</td><td>Workers park and are unparked by the scheduler; no timed polling loop.</td></tr></table>
+<div class="callout teal"><strong class="lab">Why teach it this way anyway</strong><p>The core stealing idea <i>is</i> here: no worker should sit idle while work waits somewhere else. The global-channel version shows that idea in 30 lines. A per-worker deque with stealing is faster and much harder to read - learn the idea here, expect the mechanism to differ in production.</p></div>
+<div class="foot"><span>Stage 3 - Work sharing</span><span>Async Rust - Chapter 3, 2026</span><span>8</span></div>
+</section>
+
+<!-- PAGE 9 STAGE 4 -->
+<section class="page">
+<div class="kicker">Stage 4 &middot; refactoring-our-spawn-task-function</div>
+<h2>Pass the priority in - drop the trait</h2>
+<p>Stage 4 makes the small change that fixes Stage 2's API problem. <code>spawn_task</code> takes the priority as a plain second argument, and no trait bound remains:</p>
+<pre><code><span class="k">fn</span> spawn_task&lt;F, T&gt;(future: F, order: FutureType) -&gt; Task&lt;T&gt;
+<span class="k">where</span> F: Future&lt;Output = T&gt; + Send + 'static,
+      T: Send + 'static,
+{
+  <span class="c">// ... shared HIGH / LOW channels as in Stage 3 ...</span>
+  <span class="k">let</span> schedule = <span class="k">match</span> order {
+    FutureType::High =&gt; schedule_high,
+    FutureType::Low  =&gt; schedule_low,
+  };
+  <span class="k">let</span> (runnable, task) = async_task::spawn(future, schedule);
+  runnable.schedule();
+  task
+}</code></pre>
+<p>Now any future works again, including <code>async</code> blocks. A macro then restores the one-argument call for the common case, defaulting to Low:</p>
+<pre><code>macro_rules! spawn_task {
+  ($future:expr) =&gt; {
+    spawn_task!($future, FutureType::Low)
+  };
+  ($future:expr, $order:expr) =&gt; {
+    spawn_task($future, $order)
+  };
+}
+
+<span class="c">// in main:</span>
+<span class="k">let</span> t_one   = spawn_task!(one, FutureType::High);
+<span class="k">let</span> t_two   = spawn_task!(two);            <span class="c">// Low, by default</span>
+<span class="k">let</span> t_three = spawn_task!(async_fn());       <span class="c">// Low</span>
+<span class="k">let</span> t_four  = spawn_task!(<span class="k">async</span> { <span class="c">/* ... */</span> }, FutureType::High);</code></pre>
+<div class="callout"><strong class="lab">Design lesson</strong><p>Prefer a parameter the caller supplies over a trait the callee must implement, when the information is about <i>how to run</i> the future rather than <i>what the future is</i>. Priority is a scheduling decision, not a property of the future - so it belongs at the spawn site.</p></div>
+<div class="foot"><span>Stage 4 - Refactoring spawn_task</span><span>Async Rust - Chapter 3, 2026</span><span>9</span></div>
+</section>
+<!-- PAGE 10 STAGE 5 -->
+<section class="page">
+<div class="kicker">Stage 5 &middot; creating-out-own-join-macro</div>
+<h2>join! that waits one by one - useful, with a limit</h2>
+<p>Spawning is only half the job. Stage 5 adds two macros that collect results by blocking on each task in order:</p>
+<pre><code>macro_rules! join {
+  ($($future:expr),*) =&gt; {{
+    <span class="k">let mut</span> results = Vec::new();
+    $( results.push(future::block_on($future)); )*
+    results
+  }};
+}
+
+macro_rules! try_join {
+  ($($future:expr),*) =&gt; {{
+    <span class="k">let mut</span> results = Vec::new();
+    $( <span class="k">let</span> result =
+         catch_unwind(|| future::block_on($future));
+       results.push(result); )*
+    results
+  }};
+}
+
+<span class="k">let</span> outcome: Vec&lt;u32&gt; = join!(t_one, t_two);
+<span class="k">let</span> outcome_two: Vec&lt;()&gt; = join!(t_four, t_three);</code></pre>
+<h3>What this join! does - and does not do</h3>
+<ul>
+<li><strong>It works because the tasks are already running.</strong> The spawned futures execute on worker threads. <code>join!</code> here is really <i>collect</i>: it waits for each already-running task, in the order you list them.</li>
+<li><strong>It does not poll futures concurrently on one thread.</strong> The standard <code>futures::join!</code> and Tokio's <code>join!</code> poll several futures together so they make progress in turn. This macro blocks on the first task completely before even looking at the second.</li>
+<li><strong>Ordering can cost time.</strong> If <code>t_two</code> finishes long before <code>t_one</code>, you still wait for <code>t_one</code> first. The results come back as a <code>Vec</code> in listing order, not completion order.</li>
+<li><strong><code>try_join!</code> here is not the fallible-join you may expect.</strong> It wraps each <code>block_on</code> in <code>catch_unwind</code>, so you get a <code>Vec</code> of panic results - it is about surviving a panicking task, not about <code>Result</code> outputs or stopping on the first error.</li>
+</ul>
+<div class="callout"><strong class="lab">Keep the name honest in your own code</strong><p>If you keep this macro in a real project, consider naming it <code>collect!</code> or documenting it as sequential. A reader who assumes standard <code>join!</code> semantics will reason wrongly about concurrency and latency.</p></div>
+<div class="foot"><span>Stage 5 - join! and try_join!</span><span>Async Rust - Chapter 3, 2026</span><span>10</span></div>
+</section>
+
+<!-- PAGE 11 STAGE 6 -->
+<section class="page">
+<div class="kicker">Stage 6 &middot; configuring-our-runtime</div>
+<h2>A builder for the runtime, without the env-var trap</h2>
+<p>Until now worker counts were hard-coded - 2 and 2, or 2 and 1. Stage 6 introduces a <code>Runtime</code> struct with a builder pattern, sized from the machine by default:</p>
+<pre><code><span class="k">struct</span> Runtime { high_num: usize, low_num: usize }
+
+<span class="k">impl</span> Runtime {
+  <span class="k">pub fn</span> new() -&gt; Self {
+    <span class="k">let</span> num_cores = thread::available_parallelism()
+      .unwrap().get();
+    Self { high_num: num_cores - 2, low_num: 1 }
+  }
+  <span class="k">pub fn</span> with_high_num(<span class="k">mut</span> self, num: usize) -&gt; Self {
+    self.high_num = num; self }
+  <span class="k">pub fn</span> with_low_num(<span class="k">mut</span> self, num: usize) -&gt; Self {
+    self.low_num = num; self }
+}
+
+Runtime::new().with_low_num(2).with_high_num(4).run();</code></pre>
+<p>The builder itself is clean and worth keeping: sensible defaults from <code>available_parallelism()</code>, fluent overrides, one <code>run()</code> that starts the system and primes both queues with an empty task.</p>
+<h3>The part to replace in 2026</h3>
+<p>The original <code>run()</code> passes the numbers to the lazily-created queues through environment variables, and each queue parses them back on first use:</p>
+<pre><code>std::env::set_var(<span class="s">"HIGH_NUM"</span>, self.high_num.to_string());
+<span class="c">// inside the queue's LazyLock:</span>
+<span class="k">let</span> high_num = std::env::var(<span class="s">"HIGH_NUM"</span>).unwrap()
+  .parse::&lt;usize&gt;().unwrap();</code></pre>
+<ul>
+<li><strong>Edition 2024:</strong> <code>set_var</code> is <code>unsafe</code>. This code needs an <code>unsafe</code> block and a safety argument, or a redesign.</li>
+<li><strong>Ordering trap:</strong> if any task is spawned before <code>run()</code> sets the variables, the <code>unwrap()</code> panics. Configuration by side channel is fragile.</li>
+<li><strong>Underflow trap:</strong> <code>num_cores - 2</code> underflows on a 1-core machine in debug builds. Clamp it: <code>num_cores.saturating_sub(2).max(1)</code>.</li>
+</ul>
+<p><strong>The 2026 fix</strong> is on page 13: store the config once in a <code>OnceLock&lt;RuntimeConfig&gt;</code> set explicitly before the first spawn, and read it from the queue initialisers. No environment, no parsing, no unsafe.</p>
+<div class="foot"><span>Stage 6 - Configuring the runtime</span><span>Async Rust - Chapter 3, 2026</span><span>11</span></div>
+</section>
+<!-- PAGE 12 STAGE 7 -->
+<section class="page">
+<div class="kicker">Stage 7 &middot; running-background-processes</div>
+<h2>Detach a process that never finishes - carefully</h2>
+<p>The final folder adds one small type and one decisive method call. <code>BackgroundProcess</code> is a future that can never complete:</p>
+<pre><code><span class="k">#[derive(Debug, Clone, Copy)]</span>
+<span class="k">struct</span> BackgroundProcess;
+
+<span class="k">impl</span> Future <span class="k">for</span> BackgroundProcess {
+  <span class="k">type</span> Output = ();
+  <span class="k">fn</span> poll(self: Pin&lt;&amp;mut Self&gt;, cx: &amp;mut Context&lt;'_&gt;)
+    -&gt; Poll&lt;Self::Output&gt;
+  {
+    println!(<span class="s">"background process firing"</span>);
+    thread::sleep(Duration::from_secs(1));
+    cx.waker().wake_by_ref();
+    Poll::Pending   <span class="c">// always. There is no Ready path.</span>
+  }
+}
+
+<span class="c">// in main, after Runtime::new()...run():</span>
+spawn_task!(BackgroundProcess).detach();</code></pre>
+<h3>What detach() changes</h3>
+<ul>
+<li>Normally, dropping a <code>Task</code> handle cancels the task. <code>detach()</code> severs that link: the task keeps running even though nobody holds a handle and nobody will collect a result.</li>
+<li>That is the right tool for genuine background work - a metrics flusher, a heartbeat, a cache refresher - where the main flow should not wait.</li>
+<li>It is the wrong tool by accident. A detached task has no owner, no join point, and no natural shutdown. In this runtime there is no shutdown signal at all, so a detached task runs until the process exits.</li>
+</ul>
+<div class="callout red"><strong class="lab">See the cost in this example</strong><p><code>BackgroundProcess</code> wakes itself immediately, sleeps a second <i>blocking its worker</i>, and returns <code>Pending</code> - forever. Detached, it will occupy a low-priority worker in a one-second loop for the life of the process, printing as it goes. A real background future should await a timer or a channel, return <code>Pending</code> without waking itself until there is work, and check a shutdown signal. If yours wakes itself unconditionally, it is not resting between runs - it is spinning, slowly.</p></div>
+<p><strong>Rule of thumb.</strong> Detach deliberately, name the process, and give it a way to stop - even if the way to stop in your first version is only &ldquo;the process exits&rdquo;, written down where the detach happens.</p>
+<div class="foot"><span>Stage 7 - Background processes</span><span>Async Rust - Chapter 3, 2026</span><span>12</span></div>
+</section>
+<!-- PAGE 13 COMPLETE RUNTIME 1 -->
+<section class="page">
+<div class="kicker">Putting it together</div>
+<h2>The complete runtime, 2026 version - part 1</h2>
+<p class="lede">One listing with all seven stages in it, and the fragile parts fixed. Differences from the original are marked <code>// 2026:</code>.</p>
+<pre><code><span class="k">use</span> std::{future::Future, panic::{catch_unwind, AssertUnwindSafe},
+  pin::Pin, sync::{LazyLock, OnceLock}, task::{Context, Poll},
+  thread, time::Duration};
+<span class="k">use</span> async_task::{Runnable, Task};
+<span class="k">use</span> flume::{Receiver, Sender};
+<span class="k">use</span> futures_lite::future;
+
+<span class="k">#[derive(Debug, Clone, Copy, PartialEq, Eq)]</span>
+<span class="k">enum</span> FutureType { High, Low }
+
+<span class="k">#[derive(Debug, Clone, Copy)]</span>
+<span class="k">struct</span> RuntimeConfig { high_num: usize, low_num: usize }
+
+<span class="c">// 2026: config lives in a OnceLock, not in env vars.
+// set_var is unsafe in Edition 2024, and env is a fragile
+// side channel if a task spawns before run() is called.</span>
+<span class="k">static</span> CONFIG: OnceLock&lt;RuntimeConfig&gt; = OnceLock::new();
+
+<span class="k">fn</span> config() -&gt; RuntimeConfig {
+  *CONFIG.get_or_init(|| {
+    <span class="k">let</span> cores = thread::available_parallelism()
+      .map(|n| n.get()).unwrap_or(4);
+    RuntimeConfig {
+      high_num: cores.saturating_sub(2).max(1), <span class="c">// no underflow</span>
+      low_num: 1,
+    }
+  })
+}
+
+<span class="k">static</span> HIGH_CHANNEL: LazyLock&lt;(Sender&lt;Runnable&gt;, Receiver&lt;Runnable&gt;)&gt;
+  = LazyLock::new(flume::unbounded);
+<span class="k">static</span> LOW_CHANNEL: LazyLock&lt;(Sender&lt;Runnable&gt;, Receiver&lt;Runnable&gt;)&gt;
+  = LazyLock::new(flume::unbounded);</code></pre>
+<p>Configuration now has one owner and one moment of decision. <code>Runtime::run()</code> on the next page sets the <code>OnceLock</code> before anything spawns; if nobody configures the runtime, <code>config()</code> falls back to the same core-based defaults the original builder used.</p>
+<div class="foot"><span>The complete 2026 runtime - part 1</span><span>Async Rust - Chapter 3, 2026</span><span>13</span></div>
+</section>
+
+<!-- PAGE 14 COMPLETE RUNTIME 2 -->
+<section class="page compact" style="padding-top:12mm;padding-bottom:10mm">
+<div class="kicker">Putting it together, continued</div>
+<h2>The complete runtime - part 2: workers and spawning</h2>
+<pre><code><span class="k">fn</span> start_workers(prefer_high: bool, count: usize) {
+  <span class="k">for</span> _ <span class="k">in</span> 0..count {
+    <span class="k">let</span> (first, second) = <span class="k">if</span> prefer_high {
+      (HIGH_CHANNEL.1.clone(), LOW_CHANNEL.1.clone())
+    } <span class="k">else</span> {
+      (LOW_CHANNEL.1.clone(), HIGH_CHANNEL.1.clone())
+    };
+    thread::spawn(<span class="k">move</span> || loop {
+      <span class="k">match</span> first.try_recv() {
+        Ok(r) =&gt; { <span class="k">let</span> _ = catch_unwind(
+          AssertUnwindSafe(|| r.run())); } <span class="c">// 2026: AssertUnwindSafe</span>
+        Err(_) =&gt; <span class="k">match</span> second.try_recv() {
+          Ok(r) =&gt; { <span class="k">let</span> _ = catch_unwind(
+            AssertUnwindSafe(|| r.run())); }
+          Err(_) =&gt; thread::sleep(Duration::from_millis(10)),
+        }
+      }
+    });
+  }
+}
+
+<span class="k">static</span> HIGH_QUEUE: LazyLock&lt;Sender&lt;Runnable&gt;&gt; = LazyLock::new(|| {
+  start_workers(<span class="k">true</span>, config().high_num); HIGH_CHANNEL.0.clone() });
+<span class="k">static</span> LOW_QUEUE: LazyLock&lt;Sender&lt;Runnable&gt;&gt; = LazyLock::new(|| {
+  start_workers(<span class="k">false</span>, config().low_num); LOW_CHANNEL.0.clone() });
+
+<span class="k">fn</span> spawn_task&lt;F, T&gt;(future: F, order: FutureType) -&gt; Task&lt;T&gt;
+<span class="k">where</span> F: Future&lt;Output = T&gt; + Send + 'static, T: Send + 'static {
+  <span class="c">// 2026: ignore a failed send instead of unwrap()</span>
+  <span class="k">let</span> schedule_high = |r: Runnable| { <span class="k">let</span> _ = HIGH_QUEUE.send(r); };
+  <span class="k">let</span> schedule_low  = |r: Runnable| { <span class="k">let</span> _ = LOW_QUEUE.send(r); };
+  <span class="k">let</span> (runnable, task) = async_task::spawn(future,
+    <span class="k">match</span> order { FutureType::High =&gt; schedule_high,
+                  FutureType::Low =&gt; schedule_low });
+  runnable.schedule(); task
+}</code></pre>
+<p>Keep the <code>spawn_task!</code>, <code>join!</code> and <code>try_join!</code> macros from Stages 4-5 unchanged - they work on Edition 2024. <code>Runtime::run()</code> now does <code>CONFIG.set(...)</code> before spawning, instead of touching the environment.</p>
+<table><tr><th>Original</th><th>2026 version</th></tr>
+<tr><td>Edition 2021; async-task 4.4, futures-lite 1.12, flume 0.10</td><td>Edition 2024; async-task 4.7, futures-lite 2, flume 0.11</td></tr>
+<tr><td>Config via <code>HIGH_NUM</code> / <code>LOW_NUM</code> env vars + <code>unwrap()</code></td><td>Config via <code>OnceLock</code>, clamped counts, no unsafe</td></tr>
+<tr><td><code>QUEUE.send(runnable).unwrap()</code></td><td>Failed send ignored - queue shutdown is not a panic</td></tr>
+<tr><td>100 ms idle sleep</td><td>10 ms here; parking / blocking <code>recv</code> is the next step</td></tr></table>
+<div class="foot"><span>The complete 2026 runtime - part 2</span><span>Async Rust - Chapter 3, 2026</span><span>14</span></div>
+</section>
+<!-- PAGE 15 PRODUCTION + EXERCISES -->
+<section class="page">
+<div class="kicker">After the chapter</div>
+<h2>Learn with this runtime. Ship on a real one.</h2>
+<p>Building a runtime is the fastest way to understand async Rust. It is not the fastest way to ship a reliable service in 2026, and the chapter is honest about that trade.</p>
+<table><tr><th>Runtime</th><th>Use it when</th></tr>
+<tr><td><strong>Tokio</strong></td><td>Default choice for production. Multi-threaded work-stealing scheduler, I/O driver, and the ecosystem - hyper, axum, tonic, reqwest - assumes it.</td></tr>
+<tr><td><strong>smol</strong></td><td>You want small, composable pieces, a library that should not impose a runtime, or to keep reading runtime internals. <code>async-task</code> comes from this ecosystem.</td></tr>
+<tr><td><strong>Your runtime from this chapter</strong></td><td>Learning, experiments, and narrow embedded-style executors where you control every future. Not for network services.</td></tr>
+<tr><td><strong>async-std</strong></td><td>Do not start new work on it. It was discontinued in March 2025; its own maintainers point users to smol.</td></tr></table>
+<p>What your hand-built runtime is missing, by design: an I/O driver (epoll / kqueue / IOCP), timers, a blocking pool, per-worker local queues, parked workers, cancellation and shutdown signalling, and years of scheduling edge cases. Naming the gaps is the point - now you know what Tokio is doing for you.</p>
+<h3>Exercises</h3>
+<ol>
+<li><strong>Break the worker.</strong> Make a future panic in <code>poll</code>. Explain why the worker survives, and what happens to that task's <code>Task</code> handle.</li>
+<li><strong>Starve the low queue.</strong> Flood High with self-waking futures. Do low tasks still run? Which line in the worker loop decides that?</li>
+<li><strong>Fix the sleep.</strong> Replace the <code>thread::sleep</code> in <code>CounterFuture</code> with a version that returns <code>Pending</code> without blocking, using a deadline and the waker. Time the difference with ten tasks.</li>
+<li><strong>Remove the polling.</strong> Replace the <code>try_recv</code> + sleep loop with a design that blocks when both queues are empty. Hint: you will need a way to wake a blocked worker when either queue gets work.</li>
+<li><strong>Give background work an off switch.</strong> Add a shutdown flag (<code>AtomicBool</code> or a channel) that <code>BackgroundProcess</code> checks before waking itself again.</li>
+</ol>
+<div class="foot"><span>Production in 2026 &middot; Exercises</span><span>Async Rust - Chapter 3, 2026</span><span>15</span></div>
+</section>
+
+<!-- PAGE 16 CHECKLIST -->
+<section class="page">
+<div class="kicker">Check yourself</div>
+<h2>You understand a runtime when you can explain its failures</h2>
+<ul class="check">
+<li>[ ] I can draw the Runnable - queue - worker - waker loop from memory.</li>
+<li>[ ] I can explain why <code>runnable.schedule()</code> is needed right after <code>async_task::spawn</code>.</li>
+<li>[ ] I can say why blocking in <code>poll</code> stalls every task on that worker, not just one.</li>
+<li>[ ] I can explain the difference between this chapter's work sharing and Tokio's work stealing.</li>
+<li>[ ] I can say why priority as a spawn argument beat priority as a trait.</li>
+<li>[ ] I know this chapter's <code>join!</code> collects sequentially, and how that differs from <code>futures::join!</code>.</li>
+<li>[ ] I can explain why <code>env::set_var</code> became <code>unsafe</code>, and configure a runtime without it.</li>
+<li>[ ] I know what <code>detach()</code> gives up, and I would not use it without a shutdown plan.</li>
+</ul>
+<h3>Chapter summary</h3>
+<p>You started with one queue and one thread and ended with a configurable, two-priority runtime that shares work between queues, joins tasks with macros, and runs background processes detached. Along the way you met the three ideas every async runtime is built from - a queue of Runnables, a schedule closure that is the wake path, and workers that poll - and the four mistakes every first runtime makes: blocking in <code>poll</code>, panicking on a dead queue, polling instead of parking, and configuring through side channels. Fix those four and you are no longer copying a runtime. You are reasoning about one.</p>
+<div class="callout teal"><strong class="lab">Next</strong><p>Keep this runtime beside you the next time Tokio behaves unexpectedly - a task that will not yield, a worker that will not rest, a shutdown that will not finish. You now have a small model of the machine underneath, and small models are what debugging runs on.</p></div>
+<h3>Sources and further reading</h3>
+<p class="small">Code: Maxwell Flitton, async-rust-oreilly companion repository, <code>async_rust/chapter_3</code> - the seven folders named in the roadmap on page 2: https://github.com/maxwellflitton/async-rust-oreilly/tree/main/async_rust%2Fchapter_3<br>
+Book: <i>Async Rust</i>, Maxwell Flitton and Caroline Morton, O'Reilly Media.<br>
+Toolchain: Rust 1.100.0 release announcement, 12 November 2026, blog.rust-lang.org; Rust 1.85.0 and Edition 2024 announcement, 20 February 2025.<br>
+Crates: async-task 4.7.1, futures-lite 2.x, flume 0.11 - docs.rs and crates.io listings checked November 2026.<br>
+Note on scope: this chapter was reconstructed from the companion code alone. Where the printed book's prose may differ in wording or order, the code - and the folder progression - is what this version follows.</p>
+<div class="foot"><span>Check yourself &middot; Summary</span><span>Async Rust - Chapter 3, 2026</span><span>16</span></div>
+</section>
+</body></html>
