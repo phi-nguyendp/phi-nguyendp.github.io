@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>virtiofsd fileshare detach — v1 spec</title>
+<style>
+body { font-family: system-ui, -apple-system, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; color: #1a1a1a; }
+h1 { font-size: 1.6rem; }
+h2 { font-size: 1.25rem; margin-top: 1.8rem; }
+h3 { font-size: 1.05rem; }
+a { color: #0969da; }
+code { font-family: ui-monospace, monospace; font-size: 0.9em; background: #f0f0f0; padding: 0.1em 0.3em; border-radius: 3px; }
+pre { background: #f6f8fa; padding: 1rem; overflow-x: auto; border-radius: 6px; }
+pre code { background: none; padding: 0; }
+table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: 0.95rem; }
+th, td { border: 1px solid #ddd; padding: 0.5rem; text-align: left; vertical-align: top; }
+th { background: #f6f8fa; }
+p.note { color: #555; font-size: 0.95rem; }
+</style>
+</head>
+<body>
+<h1>virtiofsd fileshare detach — v1 spec</h1>
+<p>Dinh's own VM system: users attach fileshares via virtiofsd; a vsock agent inside the guest checks whether mount points exist.</p>
+<p>Written 3 Dec 2026 from the design discussion that evening. v1 decision: <strong>reject the detach immediately if the agent says the filesystem is still mounted.</strong> No agent-side unmount, no <code>busy</code> state to manage in v1.</p>
+
+<h2>v1 rule</h2>
+<pre><code>detach(tag):
+  agent = vsock_connect(guest, timeout 2s)
+  if agent unreachable / times out:
+      return UNKNOWN — "Guest agent not responding — detach paused, not failed"
+      # No reply != unmounted. Never detach on a timeout. Retry with backoff.
+  mounted, mountpoint, holders = agent.CHECK_MOUNT(tag)
+  if mounted:
+      return REJECTED — stay `attached`
+      # Tell the user where it is mounted and what holds it (pid, process,
+      # file), so they know what to close/unmount. A bare "still mounted"
+      # will frustrate people fast.
+      # User unmounts inside the guest, then retries detach.
+  else:
+      device_del(virtio-fs device)   # QMP
+      stop virtiofsd
+      release vhost-user socket + shared-memory backend
+      return DETACHED</code></pre>
+<p>Order matters: guest unmount → <code>device_del</code> → stop <code>virtiofsd</code>. Reversing it (killing the daemon first) is the force path, and it hurts: in-flight FUSE requests fail with I/O errors, writes can be lost (virtiofsd writes straight through, no journal), and a hung guest may need a reboot.</p>
+
+<h2>Vsock agent contract (v1)</h2>
+<p>One vsock port for the agent, tag per share in the message.</p>
+<ul>
+  <li><code>CHECK_MOUNT { tag }</code> — read <code>/proc/self/mountinfo</code> (not just <code>mount</code> output), filter by fstype <code>virtiofs</code> and that tag. Return mounted yes/no, mountpoint, plus holders if mounted: processes with a cwd, an open fd, or an mmap under that mount, from <code>/proc/*/fd</code> and <code>/proc/*/maps</code>.</li>
+  <li>Agent must be up before the share is usable: host waits for an agent hello / heartbeat on vsock after boot before marking the VM ready for attach/detach. Otherwise the first <code>CHECK</code> fails and looks like a dead guest.</li>
+</ul>
+
+<h2>Edge cases (from the decision table)</h2>
+<table>
+<tr><th>Case</th><th>Decision</th></tr>
+<tr><td>Agent says not mounted</td><td>Proceed: <code>device_del</code> + stop <code>virtiofsd</code> → <code>detached</code></td></tr>
+<tr><td>Agent says mounted</td><td>Reject immediately, stay <code>attached</code>, show holders</td></tr>
+<tr><td>Agent timeout / vsock connect fails</td><td><code>unknown</code>, do not detach, retry with backoff</td></tr>
+<tr><td>Agent stuck mid-request</td><td><code>unknown</code>, retry once, then stop; user checks inside guest or force-detaches</td></tr>
+<tr><td>Guest powered off</td><td>Proceed straight to <code>device_del</code> + stop <code>virtiofsd</code> → <code>detached</code></td></tr>
+<tr><td>Tag not found / wrong tag (<code>EINVAL</code>)</td><td>Treat as already detached for that tag, clean up host side only</td></tr>
+<tr><td><code>virtiofsd</code> already dead, mount gone</td><td>Clean up device + socket, mark detached, log it</td></tr>
+<tr><td>User explicitly chooses force</td><td>Separate action only: <code>device_del</code> + kill <code>virtiofsd</code>, mark <code>detached (forced)</code>, warn "in-flight writes may be lost, reboot the guest if it hangs"</td></tr>
+</table>
+<p>Two rules above the whole table:</p>
+<ul>
+  <li><strong>No reply ≠ unmounted.</strong> A timeout never proceeds to detach.</li>
+  <li><strong>Force is a separate, explicit action.</strong> It never happens automatically after a timeout or a rejection — the user has to ask for it.</li>
+</ul>
+
+<h2>Design rules</h2>
+<ul>
+  <li>Never delete or rename the host shared directory while a detach is in flight.</li>
+  <li>Make detach idempotent and stateful: <code>attached → detaching → detached</code> (v1 can collapse <code>detaching</code> since the check <em>is</em> the decision, but a second detach while one is in progress must not spawn a second kill).</li>
+  <li>If there is no agent, you cannot know if it is mounted — default to refusing and asking the user to unmount inside the guest first.</li>
+  <li>DAX: if using <code>cache=always</code> / <code>cache=auto</code>, the guest has host files mapped directly into its page cache. Use <code>cache=never</code> for clean detach, or make sure unmount drops those mappings first.</li>
+  <li>Live migration and virtiofs don't mix well unless the share is on shared storage — detach/reattach on the destination is usually the safer design.</li>
+</ul>
+
+<h2>v2 (later, optional — no state-machine change needed)</h2>
+<ul>
+  <li>Mounted + in use (open files, cwd, mmap) → reject immediately (as v1).</li>
+  <li>Mounted + idle (no holders) → agent unmounts it itself (<code>umount2</code>, <code>EBUSY</code> → <code>busy</code> with holder list, <code>EINVAL</code> → success) and detach proceeds, then re-verify with <code>VERIFY_GONE</code> (re-read mountinfo + check lingering fds / DAX mappings) before <code>device_del</code>. A remount race (<code>VERIFY_GONE</code> still shows the mount) aborts back to unmount.</li>
+  <li>The reject path stays the same, so v2 is additive.</li>
+</ul>
+
+<h2>Why this mirrors AWS</h2>
+<p>Same shape as AWS EBS detach: non-force detach waits for the guest to release the device and can sit in <code>busy</code> indefinitely; <code>--force</code> cuts it off immediately with data-loss risk. EFS/Azure Files have no detach request at all (network mount) — deleting the share while mounted hangs processes in uninterruptible sleep, rescued by lazy unmount <code>umount -l</code>. Public clouds never expose virtio-fs to tenants: <code>virtiofsd</code> runs on the host and needs shared memory / file-backed guest memory, which breaks multi-tenant isolation and live migration. Your system can offer it because you <em>are</em> the host.</p>
+
+<p class="note"><a href="../">Back to muse-ws guides</a> · <a href="https://phi-nguyendp.github.io/">Back to home</a></p>
+</body>
+</html>
