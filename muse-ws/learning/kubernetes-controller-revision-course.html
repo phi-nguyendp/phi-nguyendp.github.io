@@ -1,0 +1,391 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kubernetes Controller Revision Course</title><style>
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+body { margin:0; font-family:'Liberation Sans','Noto Sans',sans-serif; color:#1a2332; font-size:10.5pt; line-height:1.55; }
+.page { min-height:297mm; padding:18mm 18mm 16mm 18mm; position:relative; }
+.page-num { position:absolute; bottom:10mm; right:18mm; font-size:8pt; color:#8a95a5; }
+.kicker { font-size:8pt; letter-spacing:.14em; text-transform:uppercase; color:#0e7c7b; font-weight:700; margin-bottom:4mm; }
+h1 { font-family:'Noto Serif',serif; font-size:32pt; line-height:1.05; color:#0f2a44; margin:0 0 5mm 0; }
+h2 { font-family:'Noto Serif',serif; font-size:22pt; line-height:1.15; color:#0f2a44; margin:0 0 4mm 0; }
+h3 { font-size:12pt; color:#0f2a44; margin:6mm 0 2mm 0; }
+h4 { font-size:10.5pt; color:#0e7c7b; margin:4mm 0 1.5mm 0; }
+p { margin:0 0 3mm 0; }
+ul,ol { margin:1mm 0 3mm 5mm; padding-left:5mm; }
+li { margin-bottom:1.2mm; }
+.cover { background:#0f2a44; color:#fff; padding:22mm 18mm; }
+.cover h1 { color:#fff; } .cover .kicker{color:#5ec8c6;} .cover p{color:#d6e2ef;}
+.cover-box { background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.18); border-radius:3mm; padding:5mm; margin-top:6mm; }
+.rule { height:1.2mm; background:#0e7c7b; width:18mm; margin:5mm 0; }
+.callout { background:#eef6f6; border-left:3.5mm solid #0e7c7b; padding:4mm 5mm; margin:4mm 0; }
+.warn { background:#fdf3e7; border-left:3.5mm solid #d98a1f; padding:4mm 5mm; margin:4mm 0; }
+.code { background:#0f2a44; color:#e6eef7; font-family:'Liberation Mono',monospace; font-size:8.2pt; line-height:1.45; padding:4mm; border-radius:2mm; white-space:pre-wrap; margin:3mm 0; }
+.diagram { background:#f2f5f8; border:1px solid #d9e1ea; border-radius:2mm; padding:4mm; font-family:'Liberation Mono',monospace; font-size:8.5pt; line-height:1.5; white-space:pre-wrap; margin:3mm 0; }
+table { width:100%; border-collapse:collapse; margin:3mm 0 5mm 0; font-size:9.5pt; }
+th { background:#0f2a44; color:#fff; text-align:left; padding:2.2mm 3mm; }
+td { border-bottom:1px solid #d9e1ea; padding:2.2mm 3mm; vertical-align:top; }
+.small { font-size:9pt; color:#5a6b7f; }
+.say { background:#0f2a44; color:#fff; padding:5mm; border-radius:2mm; font-style:italic; margin:4mm 0; }
+.check { background:#f7f9fb; border:1px solid #d9e1ea; border-radius:2mm; padding:4mm 5mm; margin:4mm 0; }
+.two { display:flex; gap:5mm; } .two > div { flex:1; }
+.tag { display:inline-block; background:#e6f2f2; color:#0f2a44; padding:1mm 2.5mm; border-radius:10mm; font-size:8pt; font-weight:700; margin-right:2mm; }
+</style></head><body><div class="page cover"><div class="kicker">Revision course &bull; Go &bull; client-go &bull; controller-runtime</div><h1>Kubernetes<br>Controller<br>Revision Course</h1><div class="rule"></div><p style="font-size:13pt">The reconcile loop, informers, workqueue, finalizers, CRDs and production patterns &mdash; revised through the VM operator you already built at Shopee.</p><div class="cover-box"><p><strong style="color:#fff">Who this is for</strong></p><p>An experienced platform engineer who has written controllers in Go, works with Kubernetes on bare metal, and needs the knowledge sharp, structured and interview-ready &mdash; not a first introduction.</p><p style="margin:0"><strong style="color:#fff">How to use it:</strong> one module at a time, about 60 minutes each. Do the paper lab in every module. Say the 30-second script out loud. That is where revision becomes recall.</p></div><div class="cover-box"><p><strong style="color:#fff">The running example</strong></p><p style="margin:0">A VM custom resource at Shopee: desired power state in the spec, a Pod / VM as the actual state, a vsock agent and fileshares attached via virtiofsd, and lifecycle events (power on/off, crash) that must be reported accurately. Every abstract idea in this course is tested against that operator.</p></div><p class="small" style="color:#9db2c8;margin-top:8mm">6 modules &bull; 24 pages &bull; Labs, Go code and interview scripts in every module &bull; December 2026</p><div class="page-num" style="color:#9db2c8">1</div></div>
+<div class="page"><div class="kicker">Start here</div><h2>One loop, six modules</h2><div class="rule"></div>
+<p>Every Kubernetes controller &mdash; Deployment, scheduler, your VM operator &mdash; is the same shape. If you can explain that shape clearly and defend its edge cases, you can answer most controller interview questions.</p>
+<table><tr><th style="width:14%">Module</th><th style="width:38%">Question it answers</th><th>You will be able to say</th></tr>
+<tr><td><strong>1</strong></td><td>What does reconcile actually do?</td><td>&ldquo;Level-triggered, idempotent, desired vs actual.&rdquo;</td></tr>
+<tr><td><strong>2</strong></td><td>How does the controller know something changed?</td><td>&ldquo;ListWatch, DeltaFIFO, shared cache, resync.&rdquo;</td></tr>
+<tr><td><strong>3</strong></td><td>How is work scheduled and retried safely?</td><td>&ldquo;Dedup by key, rate-limited requeue, Done / Forget.&rdquo;</td></tr>
+<tr><td><strong>4</strong></td><td>How do delete, cleanup and status work?</td><td>&ldquo;Finalizers, owner references, conditions.&rdquo;</td></tr>
+<tr><td><strong>5</strong></td><td>How do I design a CRD and use controller-runtime?</td><td>&ldquo;Spec is intent, status is observation, Builder wires watches.&rdquo;</td></tr>
+<tr><td><strong>6</strong></td><td>How does this survive production &mdash; and an interview?</td><td>&ldquo;Leader election, metrics, RBAC, and a tested failure story.&rdquo;</td></tr></table>
+<h3>Your starting point is not zero</h3>
+<p>You already described kube-scheduler correctly as a reconcile loop: watch unscheduled Pods, run Prefilter &rarr; Filter &rarr; Score, then bind by setting <em>NodeName</em>. Keep that anchor. The scheduler is a controller whose &ldquo;actual state&rdquo; action is a binding instead of creating a Pod.</p>
+<div class="callout"><strong>The one sentence for the whole course:</strong> A controller continuously drives actual state toward desired state, using a local cache for reads, a queue for work, and status to report what it observed &mdash; and it must be safe to run again at any moment.</div>
+<h3>Study rhythm</h3><ul><li><strong>Full pass:</strong> 1 module per day, lab included &mdash; 6 days.</li><li><strong>Crash pass:</strong> 2 modules per day for 3 days, labs on paper only.</li><li><strong>Interview pass:</strong> read only the &ldquo;Say it in 30 seconds&rdquo; and Interview Check boxes &mdash; about 20 minutes.</li></ul>
+<div class="page-num">2 &nbsp;|&nbsp; Kubernetes Controller Revision Course</div></div>
+
+<div class="page"><div class="kicker">Module 1 &bull; The reconcile loop</div><h2>Watch, queue, reconcile, status, requeue</h2><div class="rule"></div>
+<p><span class="tag">Outcome</span> Explain the loop without notes, and prove why a crash mid-reconcile loses nothing.</p>
+<div class="diagram">Watch (informer)  -&gt;  Workqueue (key: namespace/name)
+        -&gt;  Reconcile(key)
+        -&gt;  read Desired   (spec of the CR / Deployment)
+        -&gt;  read Actual    (Pod, VM, child objects, status)
+        -&gt;  act ONLY on the difference
+        -&gt;  update Status  -&gt;  requeue or stop</div>
+<h3>One idea per step</h3>
+<ul><li><strong>Watch</strong> only says <em>something may have changed</em>. It does not tell you what to do.</li>
+<li><strong>Queue</strong> dedups by key. Ten events for the same VM become one reconcile.</li>
+<li><strong>Reconcile</strong> is the only place decisions happen. It reads fresh state from cache / API server every time &mdash; never trust the event payload as the truth.</li>
+<li><strong>Status</strong> is the controller&rsquo;s output. Spec is the user&rsquo;s input. A controller never writes another object&rsquo;s spec to fix its own problem.</li>
+<li><strong>Requeue</strong> is how it retries &mdash; with backoff, not a crash loop and not a tight loop.</li></ul>
+<div class="say">&ldquo;A controller is a reconcile loop. It watches desired state, compares it with actual state, and acts until they match. It is level-triggered, so it re-checks current state every time &mdash; missing one event does not lose the change. Reconcile must be idempotent: running it twice has the same effect as running it once.&rdquo;</div>
+<h3>Worked trace: Deployment 1 &rarr; 3</h3>
+<table><tr><th>Step</th><th>Desired</th><th>Actual</th><th>Action</th></tr>
+<tr><td>Spec edited</td><td>replicas: 3</td><td>1 Pod running</td><td>Create 2 ReplicaSet Pods</td></tr>
+<tr><td>Pods pending</td><td>replicas: 3</td><td>1 running, 2 pending</td><td>None &mdash; wait / observe</td></tr>
+<tr><td>All running</td><td>replicas: 3</td><td>3 running</td><td>Update status: readyReplicas = 3</td></tr></table>
+<p class="small">Notice the middle row: doing nothing is a valid reconcile result. A controller that always acts is a controller that fights itself.</p>
+<div class="page-num">3 &nbsp;|&nbsp; Kubernetes Controller Revision Course</div></div>
+
+<div class="page"><div class="kicker">Module 1 &bull; The reconcile loop</div><h2>Level-triggered beats edge-triggered</h2><div class="rule"></div>
+<h3>Edge-triggered: fragile</h3><p>&ldquo;A Pod was created, so do X once.&rdquo; If you miss that event &mdash; restart, disconnect, crash &mdash; X never happens, and nothing notices.</p>
+<h3>Level-triggered: self-healing</h3><p>&ldquo;Desired says 3, actual has 1, so create 2.&rdquo; Every reconcile re-reads desired vs actual. A missed event or a restart leaves the same visible gap, and the next reconcile fixes it &mdash; which is why controllers survive restarts, and why resync exists (Module 2).</p>
+<div class="callout"><strong>Your scheduler anchor:</strong> an unscheduled Pod (no NodeName) is a <em>level</em>, not an event &mdash; any scheduler restart re-discovers it and schedules it.</div>
+<h3>Idempotency &mdash; the rule interviewers probe</h3>
+<p>Reconcile will run many times for the same object, including after partial success. It must be safe to run twice.</p>
+<ol><li>Read the VM CR: desired <em>power: On</em>.</li><li>Read actual: does the VM / Pod already exist, and is it running?</li><li>If yes and healthy &rarr; only update status to Ready. Do nothing else.</li><li>If no &rarr; create it, keyed by the VM name, so a retry finds the same object instead of creating a second VM.</li><li>If creation failed halfway &rarr; the next reconcile sees the partial state and finishes it, instead of starting over.</li></ol>
+<div class="warn"><strong>The test to run in your head, every time:</strong> &ldquo;If reconcile runs twice, do I get two VMs?&rdquo; The answer must be no. Create-if-absent, update-if-different, delete-if-unwanted &mdash; never create-unconditionally.</div>
+<h3>Common failure patterns</h3>
+<table><tr><th>Smell</th><th>Why it breaks</th></tr>
+
+
+<tr><td>Writing spec / storing progress only in memory</td><td>Fights the user; restart loses progress &mdash; store progress in the cluster, report in status</td></tr>
+<tr><td>Side effect before checking existence</td><td>Duplicates on retry &mdash; the classic non-idempotent bug</td></tr></table>
+<div class="page-num">4 &nbsp;|&nbsp; Kubernetes Controller Revision Course</div></div>
+
+<div class="page"><div class="kicker">Module 1 &bull; The reconcile loop</div><h2>Requeue, backoff, and the Module 1 lab</h2><div class="rule"></div>
+<h3>Three kinds of &ldquo;not done&rdquo;</h3>
+<table><tr><th>Situation</th><th>Response</th><th>Example</th></tr>
+<tr><td>Transient failure</td><td>Return error / requeue with backoff</td><td>API server hiccup, host temporarily down</td></tr>
+<tr><td>Permanent failure</td><td>Do NOT requeue forever; set a status condition and stop</td><td>Impossible VM size in the spec</td></tr>
+<tr><td>Success, not finished</td><td>Requeue after a delay, or rely on the next watch event</td><td>VM still booting; Pod status will change</td></tr></table>
+<p>controller-runtime&rsquo;s default rate limiter backs off exponentially per key, so one bad object does not hot-loop while healthy objects keep moving (details in Module 3).</p>
+<div class="check"><h4 style="margin-top:0">Lab &mdash; 15 minutes, no cluster needed</h4>
+<p>Trace two changes on paper, step by step, naming <strong>Desired &rarr; Actual &rarr; Action</strong> at each step:</p>
+<ol><li>A Deployment scales from 1 to 3 replicas.</li><li>Your VM operator: a user creates a VM CR, then deletes it. For delete, write down what must happen <em>before</em> the object disappears &mdash; that is Module 4 (finalizers). For now, just list what the controller should check.</li></ol>
+<p>Then say the 30-second version out loud, with your VM operator as the example (page 3).</p></div>
+<div class="check"><h4 style="margin-top:0">Interview check &mdash; Module 1</h4>
+<ul><li><strong>&ldquo;What happens if Reconcile crashes halfway?&rdquo;</strong> &rarr; Nothing is lost: work is level-triggered, the next reconcile re-reads desired vs actual and continues. Idempotency is what makes that safe.</li>
+<li><strong>&ldquo;Why don&rsquo;t controllers poll the API server?&rdquo;</strong> &rarr; That is Module 2: informers watch and cache, so reads are local and changes arrive as events.</li>
+<li><strong>&ldquo;Is kube-scheduler a controller?&rdquo;</strong> &rarr; Yes, in shape: it watches for unscheduled Pods and reconciles them by binding.</li></ul></div>
+<p><span class="tag">Checklist</span> I can trace a scale-up &nbsp;&bull;&nbsp; I can state the idempotency test &nbsp;&bull;&nbsp; I can separate transient from permanent failure</p>
+<div class="page-num">5 &nbsp;|&nbsp; Kubernetes Controller Revision Course</div></div>
+
+<div class="page"><div class="kicker">Module 2 &bull; Informers</div><h2>ListWatch and DeltaFIFO: how change arrives</h2><div class="rule"></div>
+<p><span class="tag">Outcome</span> Explain how a controller learns about changes without polling, and what happens when the watch breaks.</p>
+<h3>Why not poll?</h3><p>Polling every object every few seconds loads the API server, adds latency, and still misses the ordering story. Instead, client-go uses <strong>List + Watch</strong>: list everything once, then stream changes.</p>
+<div class="diagram">Reflector --List--> API server (all objects + resourceVersion)
+          --Watch-> API server (ADDED / MODIFIED / DELETED)
+          -> DeltaFIFO (deltas, deduped by key)
+          -> SharedInformer -> Indexer (local cache)
+                          -> EventHandlers -> Workqueue</div>
+<h3>The Reflector</h3><ul><li><strong>List:</strong> fetches all objects of a type and their <em>resourceVersion</em>.</li><li><strong>Watch:</strong> opens a long-lived HTTP stream from that version; the API server pushes changes.</li><li><strong>Reconnect:</strong> if the watch drops or the version is too old (&ldquo;410 Gone / resource version too old&rdquo;), the Reflector re-lists and starts again. Correctness comes from the re-list, not from never disconnecting.</li></ul>
+<h3>DeltaFIFO</h3><p>A queue that stores <em>deltas</em> (what changed) per object key, not just the latest object. It dedups: if an object changes five times before the consumer processes it, the consumer still sees a coherent sequence and knows a delete happened &mdash; a plain &ldquo;latest value&rdquo; cache would silently lose the delete.</p>
+<table><tr><th>Delta type</th><th>Meaning</th></tr><tr><td>Added / Updated</td><td>Object created or changed (including resync updates)</td></tr><tr><td>Deleted</td><td>Object gone; may carry a tombstone if the delete was missed</td></tr><tr><td>Sync</td><td>Delivered on resync / re-list &mdash; &ldquo;this is the current full state&rdquo;</td></tr></table>
+<div class="page-num">6 &nbsp;|&nbsp; Kubernetes Controller Revision Course</div></div>
+
+<div class="page"><div class="kicker">Module 2 &bull; Informers</div><h2>SharedInformer, cache and resync</h2><div class="rule"></div>
+<h3>One watch, many consumers</h3><p>A <strong>SharedInformer</strong> runs one Reflector per type and shares its cache with every consumer. Ten controllers watching Pods do not open ten watches. Each registers handlers: <em>AddFunc, UpdateFunc, DeleteFunc</em>.</p>
+<div class="code">// Typical handler: do almost nothing here.
+// Enqueue the key. Let Reconcile read fresh state.
+AddFunc: func(obj any) {
+    queue.Add(keyOf(obj))
+},
+UpdateFunc: func(oldObj, newObj any) {
+    queue.Add(keyOf(newObj))
+},
+DeleteFunc: func(obj any) {
+    queue.Add(keyOf(obj)) // handle tombstones!
+},</div>
+<div class="warn"><strong>Tombstones:</strong> if a delete is missed, DeleteFunc may receive a <em>DeletedFinalStateUnknown</em> wrapper instead of the object. Code that type-asserts blindly will panic or drop the delete. Always unwrap tombstones.</div>
+<h3>The cache (Indexer / Lister)</h3><ul><li>Reads in reconcile come from the local cache &mdash; fast, and no API-server load per reconcile.</li><li>The cache is <strong>eventually consistent</strong>: reconcile may see slightly stale state. Level-triggered design tolerates this; the next reconcile corrects it.</li><li><strong>Never mutate a cached object.</strong> Objects from the cache are shared. Deep-copy before you change anything.</li><li>Indexes let you query efficiently, e.g. &ldquo;all Pods owned by this VM&rdquo; or &ldquo;all VMs on this node&rdquo; without scanning everything.</li></ul>
+<h3>Resync</h3><p>Every resync period, the informer re-delivers every cached object as an Update. Resync is a safety net: it re-triggers reconcile for objects whose events were somehow missed, and it lets controllers recover from bugs without a restart. It is <em>not</em> polling the API server &mdash; it replays the local cache.</p>
+<div class="callout"><strong>Interview line:</strong> &ldquo;Resync does not re-list from the API server. It replays the informer cache through the handlers, so a level-triggered controller gets another chance to converge.&rdquo;</div>
+<div class="page-num">7 &nbsp;|&nbsp; Kubernetes Controller Revision Course</div></div>
+
+<div class="page"><div class="kicker">Module 2 &bull; Informers</div><h2>Handlers, filtering, and the Module 2 lab</h2><div class="rule"></div>
+<h3>Keep handlers thin</h3>
+<p>The handler&rsquo;s only job is to enqueue a key &mdash; optionally after a cheap filter. Heavy logic in a handler blocks delivery for every other object of that type.</p>
+<table><tr><th>Do in handler</th><th>Do in reconcile</th></tr><tr><td>Extract namespace/name, enqueue</td><td>Read desired + actual, decide, act</td></tr><tr><td>Drop events you provably do not care about</td><td>All API calls, status updates, child creation</td></tr><tr><td>Map a child event to its owner key</td><td>Handle missing / deleted objects gracefully</td></tr></table>
+<h3>Mapping child events to owners</h3><p>Your VM controller does not only watch VM CRs. When a Pod it owns changes (crash, ready, deleted), it must enqueue the <em>VM&rsquo;s</em> key, not the Pod&rsquo;s. That mapping &mdash; child &rarr; owner via ownerReference &mdash; is the pattern controller-runtime calls <em>Owns()</em> (Module 5), and client-go code does by hand with an indexer.</p>
+<h3>What can go wrong</h3><ul><li><strong>Cache not synced:</strong> reconciling before the initial list completes gives &ldquo;object not found&rdquo; for everything. Wait for <em>WaitForCacheSync</em> before starting workers.</li><li><strong>Slow handler:</strong> stalls delivery for the whole type.</li><li><strong>Mutating cached objects:</strong> corrupts state for every other consumer.</li></ul>
+<div class="check"><h4 style="margin-top:0">Lab &mdash; 15 minutes</h4><ol><li>Draw the path of a single Pod delete from API server to your VM controller&rsquo;s queue, naming Reflector, DeltaFIFO, cache and handler.</li><li>Now break it: the watch disconnects during the delete. Write how the system recovers (re-list, tombstone, resync) and why no VM leaks.</li><li>Answer in one sentence: why does reconcile read from the cache instead of trusting the event object?</li></ol></div>
+<div class="say">&ldquo;Controllers do not poll. An informer lists once, then watches. Changes flow through DeltaFIFO into a shared local cache; handlers only enqueue keys, and reconcile reads the cache. Resync replays the cache periodically, so a missed event is corrected, not lost.&rdquo;</div>
+<div class="page-num">8 &nbsp;|&nbsp; Kubernetes Controller Revision Course</div></div>
+
+<div class="page"><div class="kicker">Module 3 &bull; Workqueue</div><h2>The queue between events and reconcile</h2><div class="rule"></div>
+<p><span class="tag">Outcome</span> Explain dedup, dirty/processing sets, and why the queue stores keys, not objects.</p>
+<div class="diagram">Handlers --Add(key)--> [ Workqueue ] --Get(key)--> Worker
+                          ^                              |
+                          +---- AddAfter / AddRateLimited
+                                (from Reconcile result)</div>
+<h3>Why keys, not objects?</h3><p>By the time a worker picks up work, the object may have changed three more times. Passing the object would reconcile stale data. Passing the <em>key</em> (namespace/name) forces reconcile to read the current state from the cache &mdash; which is exactly what level-triggered design requires.</p>
+<h3>Three sets inside the queue</h3>
+<table><tr><th>Set</th><th>Meaning</th></tr><tr><td>queue</td><td>Keys waiting to be processed, in order</td></tr><tr><td>dirty</td><td>Keys added at least once and not yet fully processed &mdash; this is the dedup set</td></tr><tr><td>processing</td><td>Keys a worker is reconciling right now</td></tr></table>
+<p>If a key is added while it is already dirty, nothing duplicates. If it is added while it is being processed, it is marked dirty again and will be re-processed after the current reconcile finishes. No event is lost, and no key is reconciled twice at the same time by two workers.</p>
+<h3>The three queue flavours</h3>
+<table><tr><th>Type</th><th>Adds</th><th>Use</th></tr><tr><td>Queue</td><td>Plain FIFO with dedup</td><td>Basic controllers</td></tr><tr><td>DelayingQueue</td><td>AddAfter(duration)</td><td>&ldquo;Check again in 30s &mdash; VM may be booting&rdquo;</td></tr><tr><td>RateLimitingQueue</td><td>AddRateLimited with backoff</td><td>The default for real controllers</td></tr></table>
+<div class="page-num">9 &nbsp;|&nbsp; Kubernetes Controller Revision Course</div></div>
+
+<div class="page"><div class="kicker">Module 3 &bull; Workqueue</div><h2>Rate limiting, Done and Forget</h2><div class="rule"></div>
+<h3>The worker loop &mdash; and its contract</h3>
+<div class="code">for {
+    key, shutdown := queue.Get()
+    if shutdown { return }
+    defer queue.Done(key)          // ALWAYS Done, even on error
+
+    err := reconcile(key)
+    if err == nil {
+        queue.Forget(key)          // success: reset backoff
+        continue
+    }
+    queue.AddRateLimited(key)      // failure: retry with backoff
+}</div>
+<ul><li><strong>Get</strong> marks the key as processing and removes it from the waiting queue.</li><li><strong>Done</strong> marks processing finished. If the key became dirty during reconcile, Done puts it back in the queue. Forgetting Done leaks the key: it will never be processed again.</li><li><strong>Forget</strong> only resets the rate limiter&rsquo;s failure count for that key. It does not remove work.</li></ul>
+<h3>Backoff, in plain terms</h3><p>The default exp-backoff limiter starts fast (about 5ms) and doubles per failure for that key, up to a cap (about 1000s), often combined with a bucket limiter for overall rate. One permanently broken VM CR therefore slows to a rare retry, while every other VM reconciles at full speed. Backoff is <em>per key</em>, not global.</p>
+<div class="warn"><strong>Hot loop warning:</strong> returning an error for a permanent problem (bad spec) without a status condition means the object retries with backoff forever and the user never learns why. Module 4 covers when to stop: set a condition, Forget, and wait for a spec change to re-trigger.</div>
+<h3>Shutting down</h3><p>On shutdown, call <em>queue.ShutDown()</em>, let workers drain their current item, and do not Add after shutdown. In controller-runtime the Manager handles this lifecycle for you &mdash; but interviewers still ask what Done/Forget do, because the Manager is built on this queue.</p>
+<div class="page-num">10 &nbsp;|&nbsp; Kubernetes Controller Revision Course</div></div>
+
+<div class="page"><div class="kicker">Module 3 &bull; Workqueue</div><h2>Concurrency, metrics, and the Module 3 lab</h2><div class="rule"></div>
+<h3>How many workers?</h3><p>Workers are goroutines pulling keys from one queue. More workers help when reconcile waits on I/O (API calls, host agents); they do not help when reconcile is CPU-bound or when all keys contend on one resource. Start small (controller-runtime default MaxConcurrentReconciles = 1), measure queue depth and reconcile duration, then raise it. Remember: the queue guarantees the <em>same key</em> is never reconciled concurrently, but <em>different</em> keys that touch the same external resource (for example, two VMs on one host) can still race &mdash; that race is yours to design for.</p>
+<h3>Signals worth watching</h3>
+<table><tr><th>Signal</th><th>Tells you</th></tr><tr><td>Queue depth</td><td>Work arriving faster than reconcile drains it</td></tr><tr><td>Adds / retries per key</td><td>A hot or permanently failing object</td></tr><tr><td>Reconcile duration (p95)</td><td>Slow API calls, slow host operations</td></tr><tr><td>Reconcile errors by reason</td><td>Transient vs permanent failure mix</td></tr></table>
+<div class="check"><h4 style="margin-top:0">Lab &mdash; 15 minutes</h4><ol><li>A VM CR is updated 10 times in one second while its first reconcile is still running. How many reconciles happen in total, and why? (Answer: the first, plus one more after Done &mdash; the 10 adds collapse in the dirty set.)</li><li>A reconcile forgets to call Done on one error path. Describe the symptom in production, in one sentence.</li><li>Your VM host agent takes 20 seconds to start a VM. Should reconcile block for 20 seconds, or return and requeue? Defend your choice in two sentences.</li></ol></div>
+<div class="say">&ldquo;The workqueue sits between handlers and reconcile. It stores keys, not objects, dedups bursts into one reconcile, prevents the same key running twice at once, and retries failures with per-key exponential backoff. Done releases the key; Forget resets its backoff.&rdquo;</div>
+<p><span class="tag">Checklist</span> I can explain dirty vs processing &nbsp;&bull;&nbsp; I know Done != Forget &nbsp;&bull;&nbsp; I can spot a hot loop</p>
+<div class="page-num">11 &nbsp;|&nbsp; Kubernetes Controller Revision Course</div></div>
+
+<div class="page"><div class="kicker">Module 4 &bull; Reconcile design</div><h2>The anatomy of a good Reconcile()</h2><div class="rule"></div>
+<p><span class="tag">Outcome</span> Structure any reconcile so it is readable, idempotent and safe to retry at every step.</p>
+<div class="code">func (r *VMReconciler) Reconcile(ctx, req) (Result, error) {
+    // 1. Fetch. NotFound is NOT an error - the object is gone,
+    //    cleanup was handled by finalizer / owner references.
+    vm, err := get(req); if IsNotFound(err) { return {}, nil }
+
+    // 2. Deletion? If DeletionTimestamp is set, run the
+    //    finalizer path (page 13) and return.
+
+    // 3. Ensure finalizer + defaults are present.
+
+    // 4. Observe actual state (Pod, host agent, vsock agent).
+
+    // 5. Act on the difference only (create / update / delete).
+
+    // 6. Write status + conditions from what you OBSERVED,
+    //    not what you hoped. Then return a Result:
+    //    {} = done, {RequeueAfter: 30s} = check again later.
+}</div>
+<h3>Rules that keep reconcile honest</h3>
+<ul><li><strong>Fetch first, every time.</strong> Never cache the object between reconciles in your own struct.</li><li><strong>NotFound means done.</strong> Returning an error on NotFound creates an endless retry for an object that no longer exists.</li><li><strong>Order steps from cheap / safe to expensive / external.</strong> Validate the spec before calling the host agent.</li><li><strong>Make each step independently idempotent,</strong> so a crash between steps is recovered by the next pass, step by step.</li><li><strong>Prefer RequeueAfter over sleeping</strong> inside reconcile. A sleeping worker cannot process other keys.</li><li><strong>Return errors only for transient failures.</strong> A bad spec gets a condition, not an error loop.</li></ul>
+<div class="page-num">12 &nbsp;|&nbsp; Kubernetes Controller Revision Course</div></div>
+
+<div class="page"><div class="kicker">Module 4 &bull; Reconcile design</div><h2>Finalizers: cleanup before disappearance</h2><div class="rule"></div>
+<h3>The problem</h3><p>When a user deletes a VM CR, Kubernetes removes the object &mdash; but the real VM, its disk, its fileshare and its billing record live outside the API server. If the object vanishes first, the controller loses the information it needs to clean up.</p>
+<h3>The finalizer pattern</h3>
+<div class="diagram">Create:  controller adds finalizer "emp.io/vm-cleanup"
+         BEFORE creating expensive external resources.
+
+Delete:  user runs kubectl delete
+         -> API server sets DeletionTimestamp, object STAYS
+         -> Reconcile sees DeletionTimestamp + finalizer
+         -> stop VM, detach fileshare, stop virtiofsd,
+            delete Pod, report final lifecycle event
+         -> ONLY THEN remove the finalizer
+         -> API server now deletes the object for real.</div>
+<ul><li>Add the finalizer <strong>early</strong> &mdash; before the external resource exists. Adding it after creation leaves a window where a delete leaks the resource.</li><li>Cleanup must itself be <strong>idempotent</strong>: the finalizer path may run several times (crash mid-cleanup, host down). Each step checks before it acts.</li><li><strong>Never fail VM deletion forever.</strong> If the host is permanently gone, record the condition, apply your policy (for example, force-remove after a grace period with an explicit event), and do not trap the namespace. A stuck finalizer blocks namespace deletion &mdash; interviewers love this failure mode.</li><li>Your fileshare case: Pod deletion alone cannot trigger detach, because Pods are also deleted on migration and manual deletion. The VM CR&rsquo;s deletion (with its finalizer) is the reliable signal; the host-local sweep is the backstop, not the primary path.</li></ul>
+<div class="callout"><strong>Interview line:</strong> &ldquo;A finalizer does not prevent deletion. It delays removal until the controller confirms external cleanup is done. DeletionTimestamp is how reconcile knows it is in the delete path.&rdquo;</div>
+<div class="page-num">13 &nbsp;|&nbsp; Kubernetes Controller Revision Course</div></div>
+
+<div class="page"><div class="kicker">Module 4 &bull; Reconcile design</div><h2>Owner references and garbage collection</h2><div class="rule"></div>
+<h3>Two different cleanup mechanisms &mdash; do not confuse them</h3>
+<table><tr><th></th><th>Owner reference + GC</th><th>Finalizer</th></tr>
+<tr><td>Scope</td><td>Objects inside Kubernetes</td><td>Resources outside Kubernetes</td></tr>
+<tr><td>Who cleans up</td><td>Kubernetes garbage collector</td><td>Your controller, explicitly</td></tr>
+<tr><td>Example</td><td>VM CR owns its Pod: delete the CR, GC deletes the Pod</td><td>Detach a fileshare, stop virtiofsd, close a billing record</td></tr>
+<tr><td>Failure mode</td><td>Missing owner ref = orphaned child</td><td>Stuck finalizer = object never disappears</td></tr></table>
+<h3>Setting an owner reference</h3>
+<div class="code">// controller-runtime helper: sets owner + controller flag
+ctrl.SetControllerReference(vm, pod, r.Scheme)
+// Result: deleting the VM CR cascades to the Pod.
+// The Pod's events can also be mapped back to the VM
+// with Owns() - see Module 5.</div>
+<ul><li>Use <strong>controller: true</strong> owner references for the one parent that manages the child. Other references can exist for tracking, but only one controller owner.</li><li>Cross-namespace owner references are not allowed for namespaced dependents &mdash; GC will treat them as absent.</li><li>Cascade policy matters: <em>Background</em> (default, delete children after the owner), <em>Foreground</em> (owner waits for children), <em>Orphan</em> (keep children). Know which your operator relies on, and say so.</li></ul>
+<h3>Labels and annotations as the second index</h3><p>For external resources, store the identifiers you need for cleanup <em>on the CR itself</em> &mdash; for example node, mount and share ID as annotations at attach time. The finalizer path then has everything it needs even if the Pod is already gone. This is exactly the design question in your fileshare detach work: the CR is the durable record, the Pod is not.</p>
+<div class="page-num">14 &nbsp;|&nbsp; Kubernetes Controller Revision Course</div></div>
+
+<div class="page"><div class="kicker">Module 4 &bull; Reconcile design</div><h2>Status, conditions, and the Module 4 lab</h2><div class="rule"></div>
+<h3>Status is a report, not a scratchpad</h3>
+<ul><li>Enable the <strong>status subresource</strong> on your CRD, so status writes cannot accidentally change spec, and spec writes cannot clobber status.</li><li>Write status from <strong>observed state</strong>: if the host agent says the VM is running, status says Running. If you only requested start, status says Starting &mdash; not Running.</li><li>Use <strong>conditions</strong> (type / status / reason / message / lastTransitionTime) instead of a single phase string when you can: <em>Ready, HostAllocated, FileshareAttached, Reported</em>. Conditions compose; a single phase field forces every consumer to parse your state machine.</li><li>Set <em>observedGeneration</em> so users can tell whether status reflects the latest spec.</li></ul>
+<table><tr><th>Event</th><th>Status / condition</th><th>Requeue?</th></tr>
+<tr><td>VM created, booting</td><td>Ready=False, reason=Booting</td><td>Yes &mdash; RequeueAfter or watch Pod</td></tr>
+<tr><td>Host unreachable</td><td>Ready=False, reason=HostUnreachable</td><td>Yes &mdash; error + backoff</td></tr>
+<tr><td>Invalid VM size</td><td>Ready=False, reason=InvalidSpec</td><td>No &mdash; wait for spec change</td></tr>
+<tr><td>Crash detected from state file</td><td>LastCrashTime set, lifecycle event reported</td><td>No &mdash; recorded once, idempotently</td></tr></table>
+<div class="check"><h4 style="margin-top:0">Lab &mdash; 20 minutes</h4><ol><li>Write the full delete trace for a VM CR that has a Pod, a virtiofsd fileshare and an unreported power-off event. Order the cleanup steps and mark which are idempotent checks.</li><li>Decide: which steps belong to GC (owner reference) and which to the finalizer? Justify each in one line.</li><li>Write the three conditions you would expose on the VM CR, with reasons for the False cases.</li></ol></div>
+<div class="say">&ldquo;Inside the cluster, owner references let garbage collection clean up children. Outside the cluster, I use a finalizer: deletion sets a timestamp, my controller detaches the fileshare, stops the VM and reports the final event, and only then removes the finalizer. Status conditions report what I observed, not what I requested.&rdquo;</div>
+<div class="page-num">15 &nbsp;|&nbsp; Kubernetes Controller Revision Course</div></div>
+
+<div class="page"><div class="kicker">Module 5 &bull; CRDs and controller-runtime</div><h2>Designing a CRD people can use</h2><div class="rule"></div>
+<p><span class="tag">Outcome</span> Design a small, versionable API: clear spec, honest status, validation at the API server.</p>
+<div class="code">type VirtualMachineSpec struct {
+    Power   string `json:"power"`   // On | Off - desired state
+    CPU     int    `json:"cpu"`
+    Memory  string `json:"memory"`  // quantity, e.g. "4Gi"
+    Image   string `json:"image"`
+    // Fileshares, networks... keep them declarative:
+    // WHAT the user wants, never HOW to do it.
+}
+type VirtualMachineStatus struct {
+    Conditions []Condition `json:"conditions,omitempty"`
+    PowerState string      `json:"powerState,omitempty"` // observed
+    NodeName   string      `json:"nodeName,omitempty"`
+    ObservedGeneration int64 `json:"observedGeneration,omitempty"`
+}</div>
+<h3>Design rules</h3><ul><li><strong>Spec = intent, status = observation.</strong> If a field is both, split it (desired <em>power</em> vs observed <em>powerState</em>).</li><li><strong>Declarative, not imperative:</strong> no &ldquo;action: reboot&rdquo; fields that a controller must remember to clear. Express the desired end state.</li><li><strong>Validate at admission:</strong> kubebuilder markers generate schema validation (minimum, enum, pattern) so bad specs are rejected by the API server, not discovered by reconcile.</li><li><strong>Default sensibly,</strong> and print usefully: additionalPrinterColumns for power state and node make <em>kubectl get vm</em> a real tool.</li><li><strong>Version deliberately:</strong> start at v1alpha1 / v1beta1, plan conversion before v1. Changing a field&rsquo;s meaning in the same version breaks every stored object.</li><li><strong>Keep the CRD small.</strong> One CR per concept (VM, not VM-plus-network-plus-billing). Compose with references, as your lifecycle ledger design does: the VM controller reports time facts; allocation belongs to another system.</li></ul>
+<div class="page-num">16 &nbsp;|&nbsp; Kubernetes Controller Revision Course</div></div>
+
+<div class="page"><div class="kicker">Module 5 &bull; CRDs and controller-runtime</div><h2>Manager, Builder, and what the framework hides</h2><div class="rule"></div>
+<h3>What controller-runtime gives you</h3>
+<table><tr><th>Piece</th><th>Replaces (from Modules 2-3)</th></tr><tr><td>Manager</td><td>Starting informers, waiting for cache sync, leader election, health endpoints, graceful shutdown</td></tr><tr><td>Cache</td><td>SharedInformer + Indexer, per type</td></tr><tr><td>Client</td><td>Typed API access; reads can be served from cache, writes go to the API server</td></tr><tr><td>Workqueue (internal)</td><td>The rate-limiting queue and worker loop</td></tr><tr><td>Builder</td><td>Wiring: For / Owns / Watches + predicates</td></tr></table>
+<div class="code">func (r *VMReconciler) SetupWithManager(mgr ctrl.Manager) error {
+    return ctrl.NewControllerManagedBy(mgr).
+        For(&amp;empv1.VirtualMachine{}).   // primary resource
+        Owns(&amp;corev1.Pod{}).             // children: enqueue owner
+        WithOptions(controller.Options{
+            MaxConcurrentReconciles: 3,
+        }).
+        Complete(r)
+}</div>
+<ul><li><strong>For()</strong> &mdash; reconcile when the VM CR changes.</li><li><strong>Owns()</strong> &mdash; when an owned Pod changes, enqueue its VM owner. This is the child-to-owner mapping from Module 2, done for you.</li><li><strong>Watches()</strong> &mdash; for resources you do not own (for example, a Node) with a custom mapper function.</li><li>The framework hides plumbing, <strong>not decisions</strong>: idempotency, finalizers, status and error policy are still entirely yours. Say this in interviews &mdash; it separates users of a framework from engineers who understand it.</li></ul>
+<div class="page-num">17 &nbsp;|&nbsp; Kubernetes Controller Revision Course</div></div>
+
+<div class="page"><div class="kicker">Module 5 &bull; CRDs and controller-runtime</div><h2>Predicates, events, and testing with envtest</h2><div class="rule"></div>
+<h3>Predicates: filtering before the queue</h3><p>A predicate decides whether an event should enqueue a reconcile at all. Examples: ignore status-only updates to a child, ignore objects without your label, or only react to spec (generation) changes.</p>
+<div class="warn"><strong>Use predicates sparingly.</strong> Every filter is a bet that the dropped event can never matter. Level-triggered reconcile is cheap insurance; an over-eager predicate silently removes that insurance. The safe default filters are generation-change on the primary resource and label selection &mdash; beyond that, justify each one.</div>
+<h3>Events: telling the user what happened</h3><p><em>kubectl describe</em> events (Normal / Warning) are for humans: &ldquo;VM started on node-7&rdquo;, &ldquo;Fileshare detach failed: host unreachable&rdquo;. They complement conditions: conditions are the current state for machines, events are the recent history for people. Record events on transitions, not on every reconcile, or you will spam the event store.</p>
+<h3>Testing layers</h3>
+<table><tr><th>Layer</th><th>Tool</th><th>Catches</th></tr><tr><td>Unit</td><td>Fake client + table tests</td><td>Difference logic, idempotency, condition setting</td></tr><tr><td>Integration</td><td>envtest (real API server + etcd, no kubelet)</td><td>CRD validation, finalizer flow, status subresource, RBAC shape</td></tr><tr><td>End-to-end</td><td>Real cluster (your test cluster)</td><td>Host agent, virtiofsd, vsock, real VM boot</td></tr></table>
+<p>envtest is the layer most candidates miss: it proves your CRD installs, your finalizer actually blocks deletion until cleanup, and your status updates do not clobber spec &mdash; without needing a full cluster.</p>
+<div class="page-num">18 &nbsp;|&nbsp; Kubernetes Controller Revision Course</div></div>
+
+<div class="page"><div class="kicker">Module 5 &bull; CRDs and controller-runtime</div><h2>Kubebuilder flow and the Module 5 lab</h2><div class="rule"></div>
+<h3>The scaffold, in order</h3>
+<ol><li><em>kubebuilder init</em> &mdash; Go module, Manager main, Dockerfile.</li><li><em>kubebuilder create api</em> &mdash; CRD types, reconciler stub, RBAC markers.</li><li>Write spec/status types, add validation + print-column markers.</li><li><em>make manifests</em> &mdash; generates CRD YAML and RBAC from markers. Commit the generated output; review it like code.</li><li>Implement Reconcile using the Module 4 anatomy.</li><li><em>make test</em> (envtest), then deploy to a test cluster and run the real trace.</li></ol>
+<h3>RBAC markers are a design statement</h3>
+<div class="code">//+kubebuilder:rbac:groups=emp.io,resources=virtualmachines,
+//  verbs=get;list;watch;create;update;patch
+//+kubebuilder:rbac:groups=emp.io,
+//  resources=virtualmachines/status,verbs=get;update;patch
+//+kubebuilder:rbac:groups=emp.io,
+//  resources=virtualmachines/finalizers,verbs=update</div>
+<p>Least privilege is visible here: no delete on the primary resource if your controller never deletes it, separate grants for status and finalizers. An interviewer reading your markers learns how you think about safety.</p>
+<div class="check"><h4 style="margin-top:0">Lab &mdash; 20 minutes</h4><ol><li>Sketch the VM CRD: 6 spec fields, 4 status fields, 3 conditions. Mark which fields are validated by schema and how.</li><li>Write the Builder wiring for: VM (For), Pod (Owns), Node (Watches, only when a VM is scheduled there).</li><li>List the envtest cases you would write for the finalizer alone. (Minimum: delete blocks until cleanup, cleanup is idempotent, stuck host follows the escape policy.)</li></ol></div>
+<div class="say">&ldquo;I design the CRD so spec is pure intent and status is pure observation, with validation in the schema. controller-runtime&rsquo;s Manager runs the informers, cache and leader election; the Builder wires For, Owns and Watches. The framework removes plumbing &mdash; the reconcile decisions are still mine.&rdquo;</div>
+<div class="page-num">19 &nbsp;|&nbsp; Kubernetes Controller Revision Course</div></div>
+
+<div class="page"><div class="kicker">Module 6 &bull; Production and interview</div><h2>Running controllers in production</h2><div class="rule"></div>
+<p><span class="tag">Outcome</span> Name the production concerns before an interviewer asks: HA, permissions, observability, upgrades.</p>
+<h3>Leader election: one active reconciler</h3><p>Run two or more replicas for availability, but only the leader reconciles. controller-runtime&rsquo;s Manager acquires a Lease; standbys wait and take over when the leader dies. Without it, two replicas race on the same keys &mdash; and your idempotency is suddenly load-bearing in the worst way. Know the failure window: takeover is not instant, so a VM operation can pause during failover; level-triggered design makes that pause safe.</p>
+<h3>RBAC: least privilege, per controller</h3><ul><li>One ServiceAccount per controller, with only the verbs it uses (Module 5 markers generate this).</li><li>Prefer namespaced Roles where the controller is namespaced; ClusterRoles only for genuinely cluster-scoped work (for example, watching Nodes).</li><li>A controller that can delete everything it can see is a liability. Scope deletes to the types it owns.</li></ul>
+<h3>Observability that answers questions</h3>
+<table><tr><th>Signal</th><th>Question it answers</th></tr><tr><td>workqueue_depth, adds, retries</td><td>Are we keeping up? Is one object hot?</td></tr><tr><td>reconcile_duration histogram</td><td>Is reconcile getting slower as we scale?</td></tr><tr><td>reconcile_errors by reason</td><td>Transient noise, or a real failure class?</td></tr><tr><td>Structured logs with the object key</td><td>What happened to <em>this</em> VM, in order?</td></tr><tr><td>Conditions + events on the CR</td><td>What does the user see without reading logs?</td></tr></table>
+<h3>Upgrades and API changes</h3><p>Ship CRD and controller together, keep the old version served during migration, and test upgrades with envtest against stored objects of the previous version. A controller that crashes on an old stored object takes down every reconcile, not just new ones.</p>
+<div class="page-num">20 &nbsp;|&nbsp; Kubernetes Controller Revision Course</div></div>
+
+<div class="page"><div class="kicker">Module 6 &bull; Production and interview</div><h2>Failure modes and debugging playbook</h2><div class="rule"></div>
+<h3>The six failures to be able to narrate</h3>
+<table><tr><th>Failure</th><th>Symptom</th><th>First check</th></tr>
+<tr><td>Hot loop</td><td>CPU + API load, one key retrying</td><td>Error path returning error for a permanent problem; missing Forget</td></tr>
+<tr><td>Stuck finalizer</td><td>Object Terminating for hours</td><td>Cleanup waiting on a dead host; escape policy missing</td></tr>
+<tr><td>Duplicate resources</td><td>Two VMs / Pods for one CR</td><td>Non-idempotent create; no create-if-absent check</td></tr>
+<tr><td>Orphaned children</td><td>Pods left after CR deleted</td><td>Missing owner reference, or Orphan cascade</td></tr>
+<tr><td>Stale status</td><td>Status says Ready, VM is down</td><td>Status written from intent, not observation; no requeue / watch on the child</td></tr>
+<tr><td>Cache-not-synced race</td><td>NotFound storms at startup</td><td>Workers started before WaitForCacheSync</td></tr></table>
+<h3>A debugging order that works</h3>
+<ol><li><strong>Desired:</strong> read the spec. Is the user&rsquo;s intent what you think it is? Check generation.</li><li><strong>Observed:</strong> read status, conditions and events. Has reconcile run since the spec changed (observedGeneration)?</li><li><strong>Queue:</strong> is the key being processed, retrying, or never enqueued? (Handler? Predicate? Cache sync?)</li><li><strong>Actual:</strong> inspect the child objects and the external system (host agent, VM state file) directly.</li><li><strong>Logs:</strong> follow the one key through reconcile, in order. Form the hypothesis before widening the search.</li></ol>
+<div class="callout"><strong>Your crash-reporting example fits here:</strong> if billing sees nothing today because no producer reports power/crash facts yet, the controller lesson is the same &mdash; status must come from an observed source (host state, not intention), the first snapshot must not back-date a transition, and each lifecycle event must be emitted exactly once, idempotently, even across restarts.</div>
+<div class="page-num">21 &nbsp;|&nbsp; Kubernetes Controller Revision Course</div></div>
+
+<div class="page"><div class="kicker">Module 6 &bull; Production and interview</div><h2>Your interview stories, ready to tell</h2><div class="rule"></div>
+<h3>Story 1 &mdash; The VM operator (your main story, 60 seconds)</h3>
+<div class="say">&ldquo;At Shopee I work on a platform where users run VMs on Kubernetes. My controller watches VM custom resources. Reconcile reads the desired power state and configuration from the spec, observes the actual VM and Pod on the host, and drives them together &mdash; creating, starting, stopping or cleaning up. It is level-triggered and idempotent, uses a finalizer so deletion detaches fileshares and reports the final lifecycle event before the object disappears, and reports observed power state in status conditions. If it crashes halfway, the next reconcile finishes the job instead of duplicating the VM.&rdquo;</div>
+<h3>Story 2 &mdash; The scheduler (your breadth story, 30 seconds)</h3>
+<div class="say">&ldquo;kube-scheduler is a controller too. It watches for the level &lsquo;Pod with no NodeName&rsquo;, then reconciles it: Prefilter and Filter remove nodes that cannot work, Score ranks the rest, and binding writes the decision. A scheduler restart loses nothing, because unscheduled Pods are still there to be re-discovered.&rdquo;</div>
+<h3>Story 3 &mdash; A failure you fixed (structure, fill with your incident)</h3>
+<ul><li><strong>Situation:</strong> what diverged &mdash; desired vs actual, in one sentence.</li><li><strong>Detection:</strong> which signal found it &mdash; condition, metric, user report?</li><li><strong>Root cause:</strong> name the mechanism (idempotency, finalizer, cache, queue) &mdash; not just &ldquo;a bug&rdquo;.</li><li><strong>Fix + guard:</strong> the code change, plus the test (unit / envtest) that now prevents it.</li></ul>
+<p class="small">Interviewers score the mechanism, not the drama. Every story above names its mechanism in the first two sentences &mdash; keep yours that way.</p>
+<div class="page-num">22 &nbsp;|&nbsp; Kubernetes Controller Revision Course</div></div>
+
+<div class="page"><div class="kicker">Module 6 &bull; Production and interview</div><h2>Interview question bank</h2><div class="rule"></div>
+<table><tr><th style="width:46%">Question</th><th>Answer must contain</th></tr>
+<tr><td>Explain the reconcile loop.</td><td>Desired vs actual, level-triggered, idempotent, status</td></tr>
+<tr><td>Level- vs edge-triggered?</td><td>Missed event example; resync as safety net</td></tr>
+<tr><td>How do informers work?</td><td>ListWatch, resourceVersion, DeltaFIFO, shared cache</td></tr>
+<tr><td>What is a tombstone?</td><td>DeletedFinalStateUnknown; unwrap in DeleteFunc</td></tr>
+<tr><td>Why does the queue store keys?</td><td>Forces fresh read; dedup; no stale-object reconcile</td></tr>
+<tr><td>Done vs Forget?</td><td>Done releases processing; Forget resets backoff only</td></tr>
+<tr><td>When do you return an error from Reconcile?</td><td>Transient only; permanent = condition, no error</td></tr>
+<tr><td>What is a finalizer? When does it fail?</td><td>DeletionTimestamp flow; stuck finalizer + escape policy</td></tr>
+<tr><td>Owner reference vs finalizer?</td><td>GC inside cluster vs your cleanup outside it</td></tr>
+<tr><td>Spec vs status? Why a subresource?</td><td>Intent vs observation; prevents clobbering</td></tr>
+<tr><td>What does controller-runtime hide &mdash; and not hide?</td><td>Plumbing hidden; decisions (idempotency, status) not</td></tr>
+<tr><td>For / Owns / Watches?</td><td>Primary, owned children, external with mapper</td></tr>
+<tr><td>How do you test a controller?</td><td>Fake client, envtest, real cluster &mdash; what each catches</td></tr>
+<tr><td>How do you run it HA?</td><td>Leader election via Lease; failover pause is safe</td></tr>
+<tr><td>Your controller created duplicates. Why?</td><td>Non-idempotent create; fix = check-then-create keyed by name</td></tr>
+<tr><td>How do you debug a stuck VM CR?</td><td>Spec &rarr; status/observedGeneration &rarr; queue &rarr; actual &rarr; logs</td></tr></table>
+<p class="small">Practice method: cover the right column, answer out loud in under 60 seconds, then check you hit every term. Any question you cannot do twice in a row goes back on tomorrow&rsquo;s list.</p>
+<div class="page-num">23 &nbsp;|&nbsp; Kubernetes Controller Revision Course</div></div>
+
+<div class="page"><div class="kicker">Capstone</div><h2>Capstone, crash plan, and one-page cheat sheet</h2><div class="rule"></div>
+<h3>Capstone exercise (about 90 minutes, on paper or in code)</h3>
+<p>Design the VM controller end to end, as if for a design interview:</p>
+<ol><li>CRD: spec, status, conditions, validation, printer columns.</li><li>Wiring: For / Owns / Watches, predicates (justify each), workers.</li><li>Reconcile: create, power on, power off, crash detection, delete &mdash; each step idempotent.</li><li>Cleanup: owner references vs finalizer, fileshare detach ordering, stuck-host policy.</li><li>Production: RBAC, leader election, metrics, envtest cases.</li></ol>
+<p>If you can draw and defend all five without notes, the course has done its job.</p>
+<h3>3-day crash plan</h3>
+<table><tr><th>Day</th><th>Modules</th><th>Evening check</th></tr><tr><td>1</td><td>1 + 2</td><td>Trace Deployment scale + VM create from watch to status</td></tr><tr><td>2</td><td>3 + 4</td><td>Full VM delete trace, finalizer steps in order</td></tr><tr><td>3</td><td>5 + 6</td><td>Capstone sketch + 8 questions from the bank, out loud</td></tr></table>
+<div class="diagram">CHEAT SHEET
+Loop:      Watch -&gt; Queue(key) -&gt; Reconcile -&gt; Status -&gt; Requeue
+Trigger:   Level, not edge. Missed events self-correct.
+Safety:    Idempotent. Twice = once. Create-if-absent.
+Informer:  List + Watch -&gt; DeltaFIFO -&gt; shared cache. Resync replays cache.
+Queue:     Keys not objects. Dirty dedups. Done releases. Forget resets backoff.
+Delete:    Owner ref + GC inside cluster. Finalizer outside cluster.
+Status:    Observed, not intended. Conditions over a single phase.
+Framework: Manager = plumbing. Builder = For / Owns / Watches.
+Production: Leader election, least-privilege RBAC, queue + duration metrics.
+Debug:     Spec -&gt; status -&gt; queue -&gt; actual -&gt; logs (one key).</div>
+<p class="small">End of course. Keep this page open during interview preparation; everything else in the guide exists to explain one line on it.</p>
+<div class="page-num">24 &nbsp;|&nbsp; Kubernetes Controller Revision Course</div></div>
+</body></html>
