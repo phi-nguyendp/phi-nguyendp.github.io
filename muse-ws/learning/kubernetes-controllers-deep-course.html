@@ -551,6 +551,58 @@ kubectl patch vm my-vm --type=merge -p '{"metadata":{"finalizers":[]}}'</code></
 <li><strong>Resync:</strong> periodically re-delivers cached objects as update events, so missed events eventually heal. Level-triggering plus resync is the safety net.</li>
 <li><strong>Workqueue:</strong> deduplicates keys, rate-limits failures with exponential backoff, and ensures the same key is not processed by two workers at once.</li>
 </ul>
+<h3>Fundamentals — inside the informer</h3>
+<p>An informer is not magic. It is three parts in a pipeline, and knowing them explains almost every “my controller saw old data / missed an event” bug:</p>
+<pre><code>apiserver (etcd)
+    |  LIST once, then WATCH (stream of ADDED / MODIFIED / DELETED)
+    v
+Reflector        -- does the list-watch, handles reconnects.
+    |               On watch error / 410 Gone (resourceVersion too old),
+    |               it re-lists from scratch. That is a relist, not a resync.
+    v
+DeltaFIFO        -- a queue of changes (deltas) waiting to be processed.
+    |               Deduplicates: many changes to the same object collapse
+    |               into the newest state before your handler sees them.
+    v
+Indexer / cache  -- thread-safe local store, indexed by namespace/name
+    |               (and any indexers you add, e.g. by node or by owner).
+    |               This is what your Lister reads. No apiserver call.
+    v
+Your handlers    -- AddFunc / UpdateFunc / DeleteFunc are called AFTER
+                    the cache is updated. In Module 1B they only enqueue
+                    a key; they never do the work themselves.</code></pre>
+<ul>
+<li><strong>Reflector:</strong> LIST first (gets a <code>resourceVersion</code>), then WATCH from that version. If the watch disconnects, it resumes from the last version. If that version is too old, the apiserver returns <code>410 Gone</code> and the Reflector re-lists everything — your handlers then see a flood of updates. Correct controllers survive this because reconcile is level-triggered.</li>
+<li><strong>DeltaFIFO:</strong> buffers changes between the Reflector and the cache. It is why a burst of 50 updates to one VM does not mean 50 reconciles — deltas for the same key collapse.</li>
+<li><strong>Indexer/cache + Lister:</strong> <code>client.Get</code> in controller-runtime (and a Lister in client-go) reads this cache, <em>not</em> the apiserver. Fast, but stale: you can create a Pod, immediately <code>Get</code> it, and get <code>NotFound</code> until the watch delivers it into the cache. That is normal — return and let the next event reconcile again, do not tight-loop.</li>
+<li><strong>Resync vs relist:</strong> resync periodically re-delivers objects already in the cache to your handlers as update events (no apiserver traffic) — a safety net. Relist goes back to the apiserver for a fresh LIST. Different mechanisms, similar healing effect.</li>
+<li><strong>Handlers must never block.</strong> They run on the informer's delivery path; slow work in <code>AddFunc</code> delays every later event and can stall the DeltaFIFO. Enqueue a key and return — that is the whole point of the workqueue.</li>
+</ul>
+
+<h3>Fundamentals — inside the workqueue</h3>
+<p>The queue stores <strong>keys</strong> (<code>namespace/name</code> strings), not objects and not events. Events are hints; state is truth. Two sets inside the queue give you its guarantees:</p>
+<pre><code>            Add(key)
+               |
+               v
+   +-----------------------+      Get()       +------------------------+
+   | dirty set             | ---------------&gt; | processing set         |
+   | keys waiting to run   |                  | keys a worker owns now |
+   +-----------------------+                  +------------------------+
+               ^                                          |
+               |            Done(key)                     |
+               +------------------------------------------+
+                 if key was re-Added while processing,
+                 it goes back to dirty and runs again</code></pre>
+<ul>
+<li><strong>Deduplication:</strong> <code>Add("default/my-vm")</code> 50 times in a second = one entry in the dirty set. Reconciling the latest state once is enough.</li>
+<li><strong>No two workers on the same key:</strong> <code>Get()</code> moves a key from dirty to processing. While it is processing, another worker cannot <code>Get</code> the same key — so two reconciles of the same VM never race each other. Different VMs still run in parallel.</li>
+<li><strong><code>Done(key)</code> is mandatory</strong> (Module 1B uses <code>defer q.Done(item)</code>). Forget it and that key stays in processing forever: the VM silently never reconciles again. This is a classic production bug — one VM stuck, everything else fine.</li>
+<li><strong>Re-Add during processing is not lost:</strong> if a new event arrives while you are reconciling, the key is marked dirty again, and after <code>Done()</code> it is re-queued. You always get one more reconcile with the newest state.</li>
+<li><strong>Rate limiting:</strong> <code>AddRateLimited(key)</code> re-queues with exponential backoff (per-item failure count, reset by <code>Forget(item)</code> on success). Returning an error from controller-runtime <code>Reconcile</code> does this for you; <code>RequeueAfter</code> is a fixed delay with no backoff, for polling slow external systems.</li>
+<li><strong><code>ShutDown()</code></strong> (Lab 1B signal handler) makes blocked <code>Get()</code> calls return <code>shutdown=true</code> so workers exit cleanly instead of being killed mid-reconcile.</li>
+</ul>
+<p><strong>Shopee mapping:</strong> when one VM is stuck but others reconcile fine, suspect the queue first — a missing <code>Done()</code>, or a key stuck in backoff from repeated errors. When <em>all</em> VMs see stale state, suspect the informer/cache — watch disconnected, relist in progress, or you are reading cache right after a write. Same symptom family, different layer; this split is how you debug it.</p>
+
 <h3><code>Owns()</code> vs <code>Watches()</code></h3>
 <table><tr><th></th><th>Use when</th><th>Example here</th></tr>
 <tr><td><code>For()</code></td><td>Primary resource</td><td><code>VirtualMachine</code></td></tr>
