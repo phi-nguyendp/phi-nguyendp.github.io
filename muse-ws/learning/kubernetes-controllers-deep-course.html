@@ -673,6 +673,48 @@ kubectl logs -n default deploy/mock-vm-operator 2&gt;/dev/null || true
 })</code></pre>
 <pre><code>make test</code></pre>
 <p><strong>Observe:</strong> test creates a VM, controller creates children, phase is Pending (no kubelet in envtest — an honest limitation), delete triggers finalizer cleanup and the VM disappears.</p>
+<h3>Fundamentals — leader election and the Lease</h3>
+<p>Leader election is not a distributed lock service. It is one Kubernetes object that replicas fight over, using the apiserver as the referee:</p>
+<pre><code>coordination.k8s.io/v1  Lease  (in the controller's namespace)
+  spec:
+    holderIdentity: "mock-vm-operator-7d9f..._a1b2c3"   # who is leader now
+    leaseDurationSeconds: 15                             # how long the claim lasts
+    acquireTime:  ...
+    renewTime:    ...                                    # leader keeps refreshing this
+    leaseTransitions: 3                                  # how many times leadership changed</code></pre>
+<pre><code>replica A (leader)              apiserver / Lease              replica B (standby)
+      |                               |                               |
+      |-- renew Lease every ~2s ----&gt;|                               |
+      |                               |&lt;-- try acquire, Lease held ---|
+      |   (A dies / is partitioned)   |      B waits, retries         |
+      |                               |   renewTime stops advancing   |
+      |                               |   leaseDuration (15s) expires |
+      |                               |&lt;-- B acquires, holder=B ------|
+      |                               |                               |  B starts reconciling
+      v                               v                               v
+   A must stop reconciling when it loses the Lease.
+   If A is partitioned but still running, A and B can
+   BOTH reconcile briefly. Leader election is not a lock.</code></pre>
+<ul>
+<li><strong>The Lease is the mechanism.</strong> In controller-runtime, <code>LeaderElectionID</code> becomes the Lease name; all replicas of the same controller must use the <em>same</em> ID and namespace, or each thinks it is leader of a different election. Different controllers must use different IDs. Check it live: <code>kubectl get lease -n &lt;controller-namespace&gt; -o yaml</code> and watch <code>holderIdentity</code> and <code>renewTime</code>.</li>
+<li><strong>Only the leader runs the controllers.</strong> Standby replicas are running processes — manager up, health/metrics endpoints serving — but their reconcile workers do not start until they win the Lease. That is why killing the leader causes a pause, not instant failover: the standby must first notice the Lease has expired.</li>
+<li><strong>Three timers, one trade-off</strong> (client-go defaults, controller-runtime exposes them as manager options): <code>leaseDuration</code> 15s = how long a claim is valid without renewal; <code>renewDeadline</code> 10s = how long the leader retries renewing before giving up leadership; <code>retryPeriod</code> 2s = how often standbys try to acquire. Shorter timers = faster takeover, but a slow apiserver or GC pause can make a healthy leader lose its Lease and flap leadership. Longer timers = stable, but a dead leader blocks failover for longer. The invariant matters: <code>leaseDuration &gt; renewDeadline &gt; retryPeriod</code>.</li>
+<li><strong>Losing leadership must stop the work.</strong> When the leader cannot renew within <code>renewDeadline</code>, controller-runtime cancels the manager context — reconciles should respect <code>ctx.Done()</code> and stop, and the process usually exits so Kubernetes restarts it as a standby. Code that ignores context and keeps writing after losing leadership is how double-detach happens.</li>
+<li><strong>It is not a lock, and overlap is real.</strong> Network partition, a long GC pause, or a stalled apiserver connection can leave the old leader believing it still leads while a standby's Lease expires and it takes over. For a window, two controllers reconcile the same VM. This is why reconcile must be idempotent and finalizer cleanup must be safe to run twice (Modules 3 and 5) — leader election reduces duplicate work, it does not make duplicate work impossible.</li>
+<li><strong>RBAC:</strong> replicas need <code>get/list/watch/create/update</code> on <code>leases.coordination.k8s.io</code> in their namespace (kubebuilder scaffolds this). Missing Lease RBAC is a classic “controller runs but never reconciles” — check the logs for leader-election errors before debugging your reconciler.</li>
+</ul>
+<pre><code># cmd/main.go (kubebuilder scaffold)
+mgr, err := ctrl.NewManager(cfg, ctrl.Options{
+  LeaderElection:   true,
+  LeaderElectionID: "mock-vm-operator.vm.example.com", // same for all replicas
+  // LeaseDuration / RenewDeadline / RetryPeriod: leave defaults
+  // unless you can explain the trade-off above.
+})</code></pre>
+<pre><code>kubectl get lease -n default -w
+kubectl delete pod &lt;leader-pod&gt;   # watch holderIdentity change after expiry
+# Note the gap: takeover waits for leaseDuration, it is not instant.</code></pre>
+<p><strong>Shopee mapping:</strong> your VM controller runs centrally and watches VM custom resources — if it runs with replicas, leader election is what stops two replicas detaching the same fileshare or reporting the same VM power transition twice. But the overlap window above is exactly why the detach RPC and lifecycle reporting still need idempotency keys: leadership is a coordination hint, not a correctness proof.</p>
+
 <h3>Events, metrics, RBAC</h3>
 <pre><code>// In reconciler struct: Recorder record.EventRecorder
 // In SetupWithManager / main.go: mgr.GetEventRecorderFor("virtualmachine-controller")
