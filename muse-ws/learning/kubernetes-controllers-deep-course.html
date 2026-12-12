@@ -108,6 +108,9 @@ kubectl get pods</code></pre>
 import (
   "context"
   "fmt"
+  "os"
+  "os/signal"
+  "syscall"
   "time"
 
   corev1 "k8s.io/api/core/v1"
@@ -137,14 +140,29 @@ func main() {
   })
 
   stop := make(chan struct{})
-  defer close(stop)
+
+  // Close stop on Ctrl-C / SIGTERM, otherwise wait.Until runs forever:
+  // defer close(stop) would never run, because main() cannot return
+  // while wait.Until is blocking waiting for stop to close.
+  sig := make(chan os.Signal, 1)
+  signal.Notify(sig, os.Interrupt, syscall.SIGTERM)
+  go func() {
+    &lt;-sig
+    fmt.Println("shutting down")
+    queue.ShutDown() // makes q.Get() return shutdown=true
+    close(stop)      // makes wait.Until return
+  }()
+
   factory.Start(stop)
-  factory.WaitForCacheSync(stop)
+  factory.WaitForCacheSync(stop) // stops when the first list has filled the cache
 
   // Worker: pop a key, reconcile, repeat. This is the loop.
+  // wait.Until re-runs this every second until stop is closed above.
   wait.Until(func() {
     for processNext(queue, client) {}
   }, time.Second, stop)
+
+  fmt.Println("stopped")
 }
 
 func enqueue(q workqueue.RateLimitingInterface, obj interface{}) {
@@ -197,6 +215,7 @@ func reconcile(key string, client *kubernetes.Clientset) error {
 go mod init example.com/module1
 go mod tidy
 go run .</code></pre>
+<p><strong>When does <code>wait.Until</code> stop?</strong> Only when the <code>stop</code> channel is closed. Controllers are meant to run forever, but they should shut down cleanly on Ctrl-C / SIGTERM — that is what the signal goroutine above does: <code>queue.ShutDown()</code> unblocks <code>q.Get()</code>, then <code>close(stop)</code> makes <code>wait.Until</code> return and <code>main()</code> exit. In controller-runtime (Module 2+) <code>mgr.Start(ctrl.SetupSignalHandler())</code> does this for you.</p>
 <p><strong>Observe:</strong> create a Deployment, a ConfigMap appears. Delete the ConfigMap by hand — wait, nothing happens until the Deployment changes or resync fires. That gap is intentional: your informer only watches Deployments. Module 6 fixes this with <code>Owns()</code>.</p>
 <p>Kill the controller, create a Deployment while it is down, restart it. It still creates the ConfigMap. That is level-triggering: it re-reads the world, it does not need the event.</p>
 <h3>Break it</h3>
