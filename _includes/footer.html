@@ -1,51 +1,24 @@
-<footer class="notepad-site-footer">
-    <div class="copyright">
-         <section>All content copyright <a href="{{ site.url }}/about">{{ site.owner.name }}</a> &copy; {{ site.time | date: '%Y' }} &bull; All rights reserved.</section>
-         <section>Proudly published with <a class="icon-ghost" href="https://jekyllrb.com/">Jekyll</a></section>
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div>
+      <strong>{{ site.title }}</strong>
+      <p>{{ site.description }}</p>
     </div>
-    <div class="social-icons">
-        
-        {% if site.owner.twitter %}
-        <a href="http://twitter.com/{{ site.owner.twitter }}">
-            <span class="fa-stack fa-lg">
-                <i class="fa fa-circle fa-stack-2x fa-inverse"></i>
-                <i class="fa fa-twitter fa-stack-1x"></i>
-            </span>
-        </a>
-        {% endif %}
-        {% if site.owner.google_plus %}
-        <a href="{{ site.owner.google_plus }}">
-            <span class="fa-stack fa-lg">
-                <i class="fa fa-circle fa-stack-2x fa-inverse"></i>
-                <i class="fa fa-google-plus fa-stack-1x"></i>
-            </span>
-        </a>
-        {% endif %}
-        {% if site.owner.instagram %}
-        <a href="http://instagram.com/{{ site.owner.instagram }}">
-            <span class="fa-stack fa-lg">
-                <i class="fa fa-circle fa-stack-2x fa-inverse"></i>
-                <i class="fa fa-instagram fa-stack-1x"></i>
-            </span>
-        </a>
-        {% endif %}
-        {% if site.owner.github %}
-        <a href="http://github.com/{{ site.owner.github }}">
-            <span class="fa-stack fa-lg">
-                <i class="fa fa-circle fa-stack-2x fa-inverse"></i>
-                <i class="fa fa-github fa-stack-1x"></i>
-            </span>
-        </a>
-        {% endif %}
-        {% if site.owner.facebook %}
-        <a href="http://facebook.com/{{ site.owner.facebook }}">
-            <span class="fa-stack fa-lg">
-                <i class="fa fa-circle fa-stack-2x fa-inverse"></i>
-                <i class="fa fa-facebook fa-stack-1x"></i>
-            </span>
-        </a>
-        {% endif %}
-    </div>
-    
-    <div class="cf"></div>
+    <nav aria-label="Footer">
+      <a href="{{ '/archive/' | relative_url }}">Archive</a>
+      <a href="{{ '/categories/' | relative_url }}">Topics</a>
+      <a href="{{ '/tags/' | relative_url }}">Tags</a>
+      <a href="{{ '/about/' | relative_url }}">About</a>
+      <a href="{{ '/feed.xml' | relative_url }}">RSS</a>
+    </nav>
+    <nav aria-label="Social links">
+      <a href="https://github.com/{{ site.author.github }}" rel="me">GitHub</a>
+      <a href="mailto:{{ site.author.email }}">Email</a>
+      <a href="https://www.facebook.com/{{ site.author.facebook }}">Facebook</a>
+      <a href="https://www.instagram.com/{{ site.author.instagram }}/">Instagram</a>
+    </nav>
+  </div>
+  <div class="wrap footer-note">
+    © {{ site.time | date: '%Y' }} {{ site.author.name }} · Built with Jekyll · <a href="#top">Back to top ↑</a>
+  </div>
 </footer>

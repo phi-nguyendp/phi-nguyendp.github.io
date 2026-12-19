@@ -1,9 +1,14 @@
 ---
 layout: post
+title: "Platform Device"
 
 category: Linux device driver
 
 comments: true
+description: "Platform device là gì ? Một số người cho rằng platform device là các device được tích hợp sẵn trong các SoC. Tuy nhiên thực tế điều này không hoàn toàn đúng. Các platform device là các…"
+tags: [Linux, Platform device, Device tree]
+lang: vi
+featured: false
 ---
 
 # I. Platform Devices và drivers.

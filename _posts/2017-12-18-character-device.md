@@ -1,9 +1,14 @@
 ---
 layout: post
+title: "Character Device"
 
 category: Linux device driver
 
 comments: true
+description: "Character Device (chardev) là các device được truy cập như một luồng nhị phân (byte stream - tương tự như các file trong máy tính), và character device driver có nhiệm vụ thực hiện những…"
+tags: [Linux, Character device, Device driver]
+lang: vi
+featured: true
 ---
 # Character Device Driver.
 

@@ -1,9 +1,14 @@
 ---
 layout: post
+title: "Input Output Control (ioctl)"
 
 category: Linux device driver
 
 comments: true
+description: "Như đã biết thì Linux OS chia bộ nhớ thành 2 phần riêng biệt là user space và kernel space. Kernel space dùng để thực thi kernel, các extensions của nó và hầu hết các device driver.…"
+tags: [Linux, ioctl, Device driver]
+lang: vi
+featured: false
 ---
 
 Như đã biết thì Linux OS chia bộ nhớ thành 2 phần riêng biệt là user space và kernel space. Kernel space dùng để thực thi kernel, các extensions của nó và hầu hết các device driver. Ngược lại Userspace là vùng nhớ mà tất cả các ứng dụng thường người làm việc, tất nhiên là tồn tại nhu cầu để giao tiếp giữa 2 phần này với nhau. Trong Linux chúng ta có thể dùng một số phương pháp phục vụ mục đích này như: ioctl, procfs, sysfs,... Trong bài này diễn viên chính sẽ là ioctl.

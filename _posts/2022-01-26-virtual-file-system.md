@@ -1,9 +1,14 @@
 ---
 layout: post
+title: "Virtual File System"
 
 category: Linux device driver
 
 comments: true
+description: "Mặc dù Linux kernel được việt bằng C, nhưng VFS được xây dựng dựa trên các lý thuyết hướng đối tượng. VFS bao gồm nhiều object khác nhau cấu tạo nên: - struct taskstruct: Thông tin về…"
+tags: [Linux, VFS, Filesystem]
+lang: vi
+featured: true
 ---
 
 # Linux Virtual File System

@@ -1,9 +1,14 @@
 ---
 layout: post
+title: "Virtual Machine Monitor with KVM"
 
 category: Virtualization
 
 comments: true
+description: "Xây dựng một virtual machine monitor nhỏ bằng Rust với raw KVM ioctls: tạo VM và vCPU, guest memory, xử lý exit và boot một kernel."
+tags: [Virtualization, Linux, KVM, Rust, QEMU]
+lang: vi
+featured: true
 ---
 # Virtual Machine Monitor với KVM và Rust (update: 2026-09-26)
 Thử viết một VMM dựa trên KVM API bằng Rust trong đôi ngày cuối tuần.

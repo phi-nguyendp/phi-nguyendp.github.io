@@ -1,39 +1,29 @@
 ---
 layout: page
-title: Category Index
-permalink: /categories/index.html
-title: Category Index
-tags: [Categories]
-description: "An archive of posts sorted by categories."
-
+title: Topics
+eyebrow: Browse by subject
+description: "The main shelves of this blog: Linux kernel, device drivers, and virtualization."
+wide: true
+permalink: /categories/
 ---
 
-<ul class="tag-box inline">
-{% assign tags_list = site.categories %}  
-  {% if tags_list.first[0] == null %}
-    {% for tag in tags_list %} 
-      <li><a href="#{{ tag }}">{{ tag | capitalize }} <span>{{ site.tags[tag].size }}</span></a></li>
-    {% endfor %}
-  {% else %}
-    {% for tag in tags_list %} 
-      <li><a href="#{{ tag[0] }}">{{ tag[0] | capitalize }} <span>{{ tag[1].size }}</span></a></li>
-    {% endfor %}
-  {% endif %}
-{% assign tags_list = nil %}
-</ul>
+<div class="taxonomy-nav">
+  {% assign categories = site.categories | sort %}
+  {% for category in categories %}
+    <a href="#{{ category[0] | slugify }}">{{ category[0] }} <span>{{ category[1].size }}</span></a>
+  {% endfor %}
+</div>
 
-{% for tag in site.categories %} 
-  <h2 id="{{ tag[0] }}">{{ tag[0] | capitalize }}</h2>
-  <ul class="post-list">
-    {% assign pages_list = tag[1] %}  
-    {% for post in pages_list %}
-      {% if post.title != null %}
-      {% if group == null or group == post.group %}
-      <li><a href="{{ site.url }}{{ post.url }}">{{ post.title }}<span class="entry-date"><time datetime="{{ post.date | date_to_xmlschema }}" itemprop="datePublished">{{ post.date | date: "%B %d, %Y" }}</time></a></li>
-      {% endif %}
-      {% endif %}
-    {% endfor %}
-    {% assign pages_list = nil %}
-    {% assign group = nil %}
-  </ul>
+{% for category in categories %}
+  <section class="taxonomy-section" id="{{ category[0] | slugify }}">
+    <div class="section-heading">
+      <p class="eyebrow">{{ category[1].size }} articles</p>
+      <h2>{{ category[0] }}</h2>
+    </div>
+    <div class="card-grid">
+      {% for post in category[1] %}
+        {% include post-card.html post=post %}
+      {% endfor %}
+    </div>
+  </section>
 {% endfor %}

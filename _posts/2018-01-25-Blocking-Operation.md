@@ -1,9 +1,14 @@
 ---
 layout: post
+title: "Blocking Operation"
 
 category: Linux device driver
 
 comments: true
+description: "Blocking operations dịch một cách đơn giản nghĩa là thực thi đơn luồng, tức là tác vụ chỉ có thể được thực thi sau khi một hay một số tác vụ nhất định nào đấy đã được hoàn thành. Ví dụ…"
+tags: [Linux, Blocking I/O, Wait queue]
+lang: vi
+featured: false
 ---
 Blocking operations dịch một cách đơn giản nghĩa là thực thi đơn luồng, tức là tác vụ chỉ có thể được thực thi sau khi một hay một số tác vụ nhất định nào đấy đã được hoàn thành. Ví dụ như chương trình Word chỉ có thể đọc một file văn bản <u><b>sau khi</b></u> nó đã mở được file đó.
 

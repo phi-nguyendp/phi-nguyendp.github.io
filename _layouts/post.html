@@ -1,82 +1,94 @@
-<!DOCTYPE html>
-<html>
-<head>
-{% include head.html %}
-{% if site.dropcap %}<style type="text/css">@media only screen and (min-width:43.75em){.notepad-post-content div>p:first-child:first-letter{float:left;font-size:4.688rem;line-height:4.375rem;padding-top:.25rem;padding-right:.5rem;padding-left:.188rem;font-family:serif}}</style>{% endif %}
-</head>
-<body class="post-template" itemscope itemtype="http://schema.org/WebPage">  
-{% if page.imagefeature %}
-        <main id="notepad-post-container" class="notepad-post-container intro-effect-sliced" role="main">
-            <header class="notepad-post-header">
-                <div class="bg-img"></div>
-                
-                <div class="notepad-post-menu-header">
-{% else %}
-        <main id="notepad-post-container-simple" class="notepad-post-container-simple" role="main">
-            <header class="notepad-post-header-simple">
-                <div class="notepad-post-menu-header-simple">
-{% endif %}
-                    <a class="notepad-blog-logo" href="{{ site.url }}">
-                        <img src="{{ site.url }}/images/{{ site.logo }}" alt="Blog Logo" />
-                    </a>
-
-                <div class="notepad-blog-menu">      
-    <div class="notepad-mobile-menu show-for-small">
-        <a href="#"><i class="fa fa-bars"></i></a>
+---
+layout: default
+---
+{% assign words = content | strip_html | number_of_words %}
+{% assign minutes = words | divided_by: 200 | at_least: 1 %}
+<article class="post wrap">
+  <header class="post-hero">
+    <p class="eyebrow">
+      <a href="{{ '/categories/' | relative_url }}#{{ page.category | slugify }}">{{ page.category }}</a>
+      <span aria-hidden="true">/</span>
+      <time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: '%d %B %Y' }}</time>
+    </p>
+    <h1>{{ page.title }}</h1>
+    {% if page.description %}<p class="lede">{{ page.description }}</p>{% endif %}
+    <div class="post-byline">
+      <img src="{{ site.logo | relative_url }}" alt="" width="42" height="42">
+      <div>
+        <strong>{{ site.author.name }}</strong>
+        <span>{{ minutes }} min read{% if page.modified %} · Updated {{ page.modified | date: '%d %b %Y' }}{% endif %}</span>
+      </div>
     </div>
-    <ul class="notepad-menu">
-        <li class="notepad-mobile-close-btn show-for-small text-right">
-            <a href="#"><i class="fa fa-times"></i></a>
-        </li>
-{% for link in site.links %}
-            <li>{% if link.external %}
-                    <a href="{{ link.url }}">{{ link.title }}</a>
-                {% else %}
-                    <a href="{{ site.url }}{{ link.url }}">{{ link.title }}</a>
-                {% endif %} </li>
-{% endfor %}            
-           <li><a href="{{ site.url }}/feed.xml" title="Atom/RSS feed"><i class="icon-rss"></i> Feed</a></li>
-    </ul>
+    <div class="tag-row">
+      <span class="badge language-badge">{{ page.lang | default: 'vi' | upcase }}</span>
+      {% if page.translation_key %}
+        {% assign translations = site.posts | where: 'translation_key', page.translation_key %}
+        {% for translation in translations %}
+          {% if translation.url != page.url %}
+            <a class="tag" href="{{ translation.url | relative_url }}" hreflang="{{ translation.lang }}">
+              {% if translation.lang == 'en' %}Read in English{% else %}Đọc bằng tiếng Việt{% endif %}
+            </a>
+          {% endif %}
+        {% endfor %}
+      {% endif %}
+    </div>
+    {% if page.tags %}
+      <div class="tag-row">
+        {% for tag in page.tags %}
+          <a class="tag" href="{{ '/tags/' | relative_url }}#{{ tag | slugify }}">{{ tag }}</a>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </header>
 
-</div>
-            </div>
-{% if page.imagefeature %}
-            <div class="notepad-post-title bg-check">
-                <h1>{{ page.title }}</h1>
-                <p>by <strong>{{ site.owner.name }}</strong> &#8212; {% assign tagsize = page.tags.size %}{% if tagsize != 0 %}on {% for tag in page.tags %}<a href="{{ site.url }}/tags/index.html#{{ tag | cgi_encode }}" data-toggle="tooltip" title="Posts tagged with {{ tag }}" rel="tag">{{ tag }}</a>{% unless forloop.last %}&nbsp;&comma;&nbsp;{% endunless %}{% endfor %}{% endif %} <strong><time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%d %b %Y" }}</time></strong></p>
-            </div>
-            <div class="bg-img"></div>
-        </header>
-        <button class="trigger bg-check" data-info="Read more"><span>Trigger</span></button>
-        <img src="{{ site.url }}/images/{{ page.imagefeature }}" alt="cover-image" />
-{% else %}
-                <div class="notepad-post-title-simple row">
-                    <div class="small-12 columns">
-                        <div class="notepad-post-meta-simple">
-                            <h1>{{ page.title }}</h1>
-                            <p>by <strong>{{ site.owner.name }}</strong> &#8212; {% assign tagsize = page.tags.size %}{% if tagsize != 0 %}on {% for tag in page.tags %}<a href="{{ site.url }}/tags/index.html#{{ tag | cgi_encode }}" data-toggle="tooltip" title="Posts tagged with {{ tag }}" rel="tag">{{ tag }}</a>{% unless forloop.last %}&nbsp;&comma;&nbsp;{% endunless %}{% endfor %}{% endif %} <strong><time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%d %b %Y" }}</time></strong></p>
-                        </div>
-                    </div>
-                </div>
-            </header>
-{% endif %}
-        {% if page.imagefeature %}<article class="notepad-post-content post">{% else %}<article class="notepad-post-content post tag-simple">{% endif %}
-            <div>{{ content }}
-            </div>
-        </article>
-        <div class="cf"></div>
-{% if site.share %}{% include share.html %}{% endif %}
-        <div class="cf"></div>
-<script src="https://utteranc.es/client.js"
-        repo="phi-nguyendp/phi-nguyendp.github.io"
-        issue-term="pathname"
-        theme="github-light"
-        crossorigin="anonymous"
-        async>
-</script>
-{% include signoff.html %} 
-{% include footer.html %} 
-</main>    
-{% include scripts.html %} 
-</body>
-</html>
+  <div class="post-grid">
+    <aside class="toc-card" aria-label="Table of contents">
+      <strong>On this page</strong>
+      <nav id="toc"></nav>
+    </aside>
+    <div class="prose post-content">
+      {{ content }}
+    </div>
+  </div>
+
+  <nav class="post-pagination" aria-label="More posts">
+    {% if page.previous %}
+      <a class="pagination-card" href="{{ page.previous.url | relative_url }}">
+        <span>← Older</span>
+        <strong>{{ page.previous.title }}</strong>
+      </a>
+    {% endif %}
+    {% if page.next %}
+      <a class="pagination-card next" href="{{ page.next.url | relative_url }}">
+        <span>Newer →</span>
+        <strong>{{ page.next.title }}</strong>
+      </a>
+    {% endif %}
+  </nav>
+
+  {% assign related = site.posts | where_exp: 'post', 'post.url != page.url' | where: 'category', page.category %}
+  {% if related.size > 0 %}
+    <section class="related">
+      <div class="section-heading">
+        <p class="eyebrow">Keep reading</p>
+        <h2>More in {{ page.category }}</h2>
+      </div>
+      <div class="card-grid">
+        {% for post in related limit: 3 %}
+          {% include post-card.html post=post %}
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+  {% if page.comments %}
+    <section class="comments" aria-label="Comments">
+      <div class="section-heading">
+        <p class="eyebrow">Discussion</p>
+        <h2>Comments</h2>
+      </div>
+      <div id="utterances-comments"></div>
+      <noscript>Comments are powered by GitHub Issues through Utterances.</noscript>
+    </section>
+  {% endif %}
+</article>

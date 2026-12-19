@@ -1,9 +1,14 @@
 ---
 layout: post
+title: "GPIO Subsystem"
 
 category: Linux device driver
 
 comments: true
+description: "GPIO là gì? GPIO là viết tắt của General Port Input output, các port này xử lý cả tín hiệu số cả vào lẫn ra. Khi hoạt động như một cổng vào, nó có thể được sử dụng để kết nối CPU với tín…"
+tags: [Linux, GPIO, Device driver]
+lang: vi
+featured: false
 ---
 <figure>
   <img src="{{ site.url }}/images/GPIO/gpio-pins.jpg" alt="GPIO Pins">

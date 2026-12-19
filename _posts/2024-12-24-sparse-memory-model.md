@@ -1,9 +1,14 @@
 ---
 layout: post
+title: "Sparse Memory Model"
 
 category: Linux device driver
 
 comments: true
+description: "Ai đã từng tìm hiểu về hệ điều hành đều biết rằng bộ nhớ vật lý được quản lý bằng cách chia nhỏ ra thành các vùng nhớ có kích thước bằng nhau, linux kernel gọi chúng là các pages, kích…"
+tags: [Linux, Memory, Kernel]
+lang: vi
+featured: true
 ---
 # Quản lý bộ nhớ vật lý trong Linux kernel (physical memory management)
 

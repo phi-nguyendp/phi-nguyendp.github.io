@@ -1,168 +1,63 @@
-title:            Oni Ranger
-description:      "The Land of Oni"
-logo:             avatar.jpeg
-disqus_shortname: phi-nguyendp-github-io
-share:            true
-dropcap:			true
-# Change url to your domain. Leave localhost server or blank when working locally.
-# or use the hint from http://jekyllrb.com/docs/github-pages/ to keep this the same 
-# whether working locally or remotely. Start Jekyll with: jekyll serve --baseurl ''
-url:        	  https://phi-nguyendp.github.io
+title: Oni Ranger
+tagline: Linux, virtualization, and Kubernetes notes
+description: "Notes by Nguyễn Đình Phi on the Linux kernel, virtualization, Kubernetes, and systems software."
+url: "https://phi-nguyendp.github.io"
+baseurl: ""
+lang: vi
+default_article_lang: vi
+article_languages: [vi, en]
+timezone: Asia/Singapore
+future: true
 
-# Owner/author information
-owner:
-  name:           Nguyễn Đình Phi
-  avatar:         hmfaysal.jpg
-  email:          phind.uet@gmail.com
-  # Use the coder's toolbox at http://coderstoolbox.net/string/#!encoding=xml&action=encode&charset=us_ascii to encode your description into XML string
-  description:    Linux Lover
-  # Social networking links used in footer. Update and remove as you like.
-  twitter:        realdonaldtrump
-  facebook:       HopeVnn
-  github:         phi-nguyendp      
-  instagram:      rio094
-  # For Google Authorship https://plus.google.com/authorship
-  google_plus:    https://plus.google.com/105911241590549796813
+author:
+  name: Nguyễn Đình Phi
+  email: phind.uet@gmail.com
+  github: phi-nguyendp
+  facebook: HopeVnn
+  instagram: rio094
+  bio: "Software Engineer on the engineering infrastructure / platform team at Shopee, working on Go services, Kubernetes controllers, and QEMU/KVM virtualization."
 
-# Analytics and webmaster tools stuff goes here
-google_analytics: UA-78813764-6
+logo: /assets/img/avatar.svg
+image: /assets/img/og.svg
+twitter:
+  card: summary_large_image
 
-google_verify:      
-# https://ssl.bing.com/webmaster/configure/verify/ownership Option 2 content= goes here
-bing_verify:         
+comments:
+  provider: utterances
+  repo: phi-nguyendp/phi-nguyendp.github.io
 
-# Links to include in footer navigation
-# For external links add external: true
-links:
-  - title: Home
-    url: /
-    external: false
-    icon: home
-  - title: Featured Posts
-    url: /featured
-  - title: Categories
-    url: /categories
-  - title: About
-    url: /about
-
-staticman_url: https://staticman-phi-nguyendps-projects.vercel.app/v3/entry/github/
-# http://en.wikipedia.org/wiki/List_of_tz_database_time_zones
-timezone:    Asia/Singapore
-future:      true
+markdown: kramdown
 highlighter: rouge
-markdown:    kramdown
-paginate:    5
-paginate_path: "page:num"
-
-#Gems
-plugins: [jekyll-paginate]
-
-# https://github.com/mojombo/jekyll/wiki/Permalinks
-permalink:   /:categories/:title
+permalink: /:categories/:title
+excerpt_separator: "<!-- more -->"
 
 kramdown:
+  input: GFM
   auto_ids: true
-  footnote_nr: 1
-  entity_output: as_char
-  toc_levels: 1..6
-  enable_coderay: false
+  syntax_highlighter: rouge
 
-  coderay:
-    coderay_line_numbers: 
-    coderay_line_numbers_start: 1
-    coderay_tab_width: 4
-    coderay_bold_every: 10
-    coderay_css: class
-
-prose:
-  rooturl: '_posts'
-  siteurl: 'https://phi-nguyendp.github.io/'
-  relativeLinks: 'https://phi-nguyendp.github.io/links.jsonp'
-  media: 'images'
-  metadata:
-    _posts:
-      - name: "published"
-        field:
-          label: "Published"
-          element: "checkbox"
-          value: "true"
-      - name: "layout"
-        field:
-          element: "hidden"
-          label: "Layout"
-          value: "post"
-      - name: "title"
-        field:
-          label: "Title"
-          element: "text"
-          value: "An Awesome Headline!"
-      - name: "description"
-        field:
-          element: "text"
-          label: "Description"
-          placeholder: "Enter Post Description"
-      - name: "headline"
-        field:
-          element: "text"
-          label: "beadline"
-          placeholder: "Enter Post Headline"
-      - name: "modified"
-        field:
-          element: "text"
-          label: "Has this page been modified?"
-          placeholder: "YYYY-MM-DD"
-      - name: "categories"
-        field:
-          element: "multiselect"
-          label: "Add categories"
-          placeholder: "Choose categories"
-          value: personal
-          options:
-            - name: "Personal"
-              value: personal
-            - name: "Engineering"
-              value: engineering
-            - name: "Physics"
-              value: physics
-            - name: "Psychology"
-              value: psychology
-            - name: "Interesting"
-              value: interesting
-            - name: "Web-Development"
-              value: webdevelopment
-            - name: "Books"
-              value: book 
-          alterable: true
-      - name: "tags"
-        field:
-          element: "text"
-          label: "Tags"
-          placeholder: "Enter tags, separated by spaces"
-      - name: "imagefeature"
-        field:
-          element: "text"
-          label: "Featured Image"
-          placeholder: "somefile.jpg"
-      - name: "mathjax"
-        field:
-          element: "checkbox"
-          label: "MathJax"
-          value: false
-      - name: "featured"
-        field:
-          element: "checkbox"
-          label: "Featured?"
-          value: false
-      - name: "comments"
-        field:
-          element: "checkbox"
-          label: "Comments"
-          value: false
-
-
-include: [".htaccess"]
-exclude: ["lib", "config.rb", "Gemfile", "Capfile", "Gemfile.lock", "config", "log", "Rakefile", "Rakefile.rb", "tmp", "less", "*.sublime-project", "*.sublime-workspace", "test", "spec", "Gruntfile.js", "package.json", "node_modules"]
 plugins:
   - jekyll-seo-tag
-  - jekyll-feed
-  - jekyll-feed
+
+
+defaults:
+  - scope:
+      path: ""
+      type: posts
+    values:
+      layout: post
+      comments: true
+      lang: vi
+  - scope:
+      path: ""
+      type: pages
+    values:
+      layout: page
+
+exclude:
+  - Gemfile
+  - Gemfile.lock
+  - README.md
+  - vendor
+  - .jekyll-cache
+  - .jekyll-metadata

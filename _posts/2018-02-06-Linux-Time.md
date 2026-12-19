@@ -1,9 +1,14 @@
 ---
 layout: post
+title: "Linux Time"
 
 category: Linux device driver
 
 comments: true
+description: "Trong Linux kernel, thời gian được đo bằng biến jiffies — số lần ngắt timer xảy ra kể từ khi hệ thống khởi động, với tần số khai báo trong biến HZ."
+tags: [Linux, Time, Timer]
+lang: vi
+featured: false
 ---
 
 ## 1. Linux Time .

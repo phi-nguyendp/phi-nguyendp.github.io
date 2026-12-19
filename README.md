@@ -1,27 +1,39 @@
-Notepad is a Jekyll theme which is very simple, clean and beautiful. This theme is good for any blog.
-  
-Main Features:
+# Oni Ranger
 
-* Zurb Foundation 5 – css framework
-* Scss files with settings file
-* Fullscreen post covers with header wich will be bright or dark according to background image
-* Fast and light
-* Font Awesome
-* Disqus comments integration
+Personal blog of Nguyễn Đình Phi: notes on the Linux kernel, virtualization,
+Kubernetes, and systems software.
 
-You can set post image covers by using only Kramdown narkdown, just place something like this: `![cover-image](http://path-to-your-image.jpg)`
+Live site: <https://phi-nguyendp.github.io/>
 
-Credits:
+## Local development
 
-* Zurb Foundation 5 [http://foundation.zurb.com/](http://foundation.zurb.com/)
-* Font Awesome [http://fontawesome.io](http://fontawesome.io)
-* Google fonts [http://www.google.com/fonts](http://www.google.com/fonts)
-* Background check [http://kennethcachia.com/background-check](http://kennethcachia.com/background-check)
-* Codrops article: [http://tympanus.net/codrops/2014/05/22/inspiration-for-article-intro-effects/](http://tympanus.net/codrops/2014/05/22/inspiration-for-article-intro-effects/)
-* There are also tools like jQuery, Modernizr, Normalize.
+```sh
+bundle install
+bundle exec jekyll serve
+```
 
-If you'd like to give me credit somewhere on your blog or tweet a shout out to [@hmfaysal](https://twitter.com/hmfaysal), that would be pretty sweet.
+Then open <http://localhost:4000/>.
 
+## Writing
 
-Warm Regards and Stay Creative,  
-Hossain Mohd. Faysal
+Posts live in `_posts/` and use this front matter:
+
+```yaml
+---
+title: "Post title"
+description: "One-sentence summary used on cards, search, and social previews."
+category: Virtualization
+tags: [Linux, KVM, Rust]
+lang: vi
+featured: false
+---
+
+Vietnamese is the default: omit `lang`, or set `lang: vi`. For an English
+article, write the same kind of Markdown file in `_posts/` and set `lang: en`.
+English articles are hidden until a reader turns on the EN toggle in the header.
+To pair translations of the same article, give both files the same
+`translation_key`.
+```
+
+Keep the existing category and filename slug when editing an old post so its
+URL and Utterances comment thread do not change.

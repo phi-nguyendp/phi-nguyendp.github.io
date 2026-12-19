@@ -1,0 +1,20 @@
+{% assign post = include.post %}
+{% assign words = post.content | strip_html | number_of_words %}
+{% assign minutes = words | divided_by: 200 | at_least: 1 %}
+<article class="post-card" data-lang="{{ post.lang | default: 'vi' }}" data-search="{{ post.title | downcase | escape }} {{ post.description | downcase | escape }} {{ post.category | downcase | escape }} {{ post.tags | join: ' ' | downcase | escape }}">
+  <div class="post-card-meta">
+    <time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: '%d %b %Y' }}</time>
+    <span aria-hidden="true">·</span>
+    <span>{{ minutes }} min read</span>
+    {% if post.featured %}<span class="badge">Featured</span>{% endif %}
+    <span class="badge language-badge">{{ post.lang | default: 'vi' | upcase }}</span>
+  </div>
+  <h3><a href="{{ post.url | relative_url }}">{{ post.title }}</a></h3>
+  <p>{{ post.description | default: post.excerpt | strip_html | truncatewords: 28 }}</p>
+  <div class="tag-row" aria-label="Post topics">
+    <a class="tag tag-category" href="{{ '/categories/' | relative_url }}#{{ post.category | slugify }}">{{ post.category }}</a>
+    {% for tag in post.tags limit: 4 %}
+      <a class="tag" href="{{ '/tags/' | relative_url }}#{{ tag | slugify }}">{{ tag }}</a>
+    {% endfor %}
+  </div>
+</article>

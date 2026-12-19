@@ -1,0 +1,18 @@
+---
+layout: page
+title: Search
+eyebrow: Find an article
+description: "Search titles, summaries, topics, and tags."
+wide: true
+permalink: /search/
+---
+
+<div class="filter-bar search-page-bar">
+  <label class="search-box large">
+    <span aria-hidden="true">⌕</span>
+    <input id="site-search" type="search" placeholder="Try KVM, GPIO, memory, ioctl…" autocomplete="off" autofocus>
+  </label>
+  <p id="search-count" aria-live="polite">Loading index…</p>
+</div>
+<div class="card-grid" id="search-results"></div>
+<p class="empty-state" id="search-empty" hidden>No matching articles.</p>

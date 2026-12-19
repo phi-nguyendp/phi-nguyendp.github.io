@@ -1,54 +1,47 @@
 ---
 layout: page
-permalink: /about/index.html
-title: Nguyễn Đình Phi - Oni
-tags: [Phi, Linux, Oni, Kernel]
-imagefeature: fourseasons.jpg
-chart: true
+title: About
+eyebrow: "Xin chào, I’m Phi"
+description: "Software engineer working on Kubernetes, virtual machines, and the Linux systems underneath them."
+permalink: /about/
 ---
-<figure>
-  <img src="{{ site.url }}/images/hmfaysal.jpg" alt="Oni Ranger">
-  <figcaption>Nguyễn Đình Phi</figcaption>
-</figure>
 
-{% assign total_words = 0 %}
-{% assign total_readtime = 0 %}
-{% assign featuredcount = 0 %}
-{% assign statuscount = 0 %}
+I’m **Nguyễn Đình Phi**, a Software Engineer on the engineering infrastructure /
+platform team at Shopee in Singapore.
 
-{% for post in site.posts %}
-    {% assign post_words = post.content | strip_html | number_of_words %}
-    {% assign readtime = post_words | append: '.0' | divided_by:200 %}
-    {% assign total_words = total_words | plus: post_words %}
-    {% assign total_readtime = total_readtime | plus: readtime %}
-    {% if post.featured %}
-    {% assign featuredcount = featuredcount | plus: 1 %}
-    {% endif %}
-{% endfor %}
+My work is the VM platform: Go Kubernetes controllers, a custom containerd
+runtime for virtual machines, VM lifecycle, and QEMU/KVM virtualization on
+bare-metal Kubernetes. I also help with production issues that cross virtual
+machines, Kubernetes, Linux, and networking.
 
+Before Shopee, I worked on embedded and systems software at ASM Pacific
+Technology, Compex Systems, and Toshiba Software Development Vietnam. That path
+is why this blog moves between device drivers and platform engineering: I like
+knowing what the abstraction is standing on.
 
-My name is **Nguyễn Đình Phi**, and this is my personal blog. It currently has {{ site.posts | size }} posts in {{ site.categories | size }} categories which combinedly have {{ total_words }} words, which will take an average reader ({{ site.wpm }} WPM) approximately <span class="time">{{ total_readtime }}</span> minutes to read. {% if featuredcount != 0 %}There are <a href="{{ site.url }}/featured">{{ featuredcount }} featured posts</a>, you should definitely check those out.{% endif %} The most recent post is {% for post in site.posts limit:1 %}{% if post.description %}<a href="{{ site.url }}{{ post.url }}" title="{{ post.description }}">"{{ post.title }}"</a>{% else %}<a href="{{ site.url }}{{ post.url }}" title="{{ post.description }}" title="Read more about {{ post.title }}">"{{ post.title }}"</a>{% endif %}{% endfor %} which was published on {% for post in site.posts limit:1 %}{% assign modifiedtime = post.modified | date: "%Y%m%d" %}{% assign posttime = post.date | date: "%Y%m%d" %}<time datetime="{{ post.date | date_to_xmlschema }}" class="post-time">{{ post.date | date: "%d %b %Y" }}</time>{% if post.modified %}{% if modifiedtime != posttime %} and last modified on <time datetime="{{ post.modified | date: "%Y-%m-%d" }}" itemprop="dateModified">{{ post.modified | date: "%d %b %Y" }}</time>{% endif %}{% endif %}{% endfor %}. The last commit was on {{ site.time | date: "%A, %d %b %Y" }} at {{ site.time | date: "%I:%M %p" }} [UTC](http://en.wikipedia.org/wiki/Coordinated_Universal_Time "Temps Universel Coordonné").
-<figure class="third">
-	<a href="{{ site.url }}/images/about/1.JPG"><img src="{{ site.url }}/images/about/1.JPG"></a>
-	<a href="{{ site.url }}/images/about/2.JPG"><img src="{{ site.url }}/images/about/2.JPG"></a>
-	<a href="{{ site.url }}/images/about/3.JPG"><img src="{{ site.url }}/images/about/3.JPG"></a>
-</figure>
-<figure class="half">
-	<a href="{{ site.url }}/images/about/4.JPG"><img src="{{ site.url }}/images/about/4.JPG"></a>
-	<a href="{{ site.url }}/images/about/5.JPG"><img src="{{ site.url }}/images/about/5.JPG"></a>
-</figure>
-<figure class="third">
-	<a href="{{ site.url }}/images/about/6.JPG"><img src="{{ site.url }}/images/about/6.JPG"></a>
-	<a href="{{ site.url }}/images/about/7.JPG"><img src="{{ site.url }}/images/about/7.JPG"></a>
-	<a href="{{ site.url }}/images/about/8.JPG"><img src="{{ site.url }}/images/about/8.JPG"></a>
-	<figcaption>I love trees.</figcaption>
-</figure>
+## What I write about
 
-TZCS project.<br/>
-Toshiba appreciates that combining effective mobile working with tight security measures for company data is a major priority for moderm business, so we develop a mobile zero client, designated for operate on Toshiba's lastest standard business laptops. These laptops don't have storage device like SSD or HDD and it doesn't allow any data to be hosted on the device instead, both functionality and data are made available through a VDI, removing threat of malware being stored on the device and data theft in the event of device is lost or stolen. Because everything is hosted on a central server, so these laptops don't need to be build with strong and expensive hardware, but they still get good performance. Technically, these laptops contain a small Linux based OS, that be stored permanently in ROM. When User power on the laptop, I will connect to known SSID and Company's VDI server, then login, only device that is authorised will be allow to access company VDI, all necessary authentication is stored in BIOS level so no one can change it manually. This feature secures the environment from the moment it is power on. 
-TZCS has a small Linux OS, call firmware (only 4MB), It is too small to contain enough software for run a VDI endpoint. So, infact, when user power on the laptop, it will need to download neccessary packages to to make it can work as an Endpoint.
-Every data on laptop will be erase when user turn it off. <br/>
+- **Linux kernel internals** — character devices, interrupts, GPIO, VFS, and memory.
+- **Virtualization** — KVM, QEMU, virtio, and building a small VMM in Rust.
+- **Kubernetes platform work** — controllers, runtimes, scheduling, and storage for VM workloads.
+- **Systems debugging** — following a production problem across service, host, kernel, and device boundaries.
 
-Tokyo broadcasting system.<br/>
+## Selected writing
 
-https://smtebooks.com/
+{% assign vmm = site.posts | where: 'slug', 'virtual-machine-monitor-kvm' | first %}
+{% assign sparse = site.posts | where: 'slug', 'sparse-memory-model' | first %}
+{% assign vfs = site.posts | where: 'slug', 'virtual-file-system' | first %}
+
+- [Virtual Machine Monitor with KVM]({{ vmm.url | relative_url }}) — building a VMM with raw KVM ioctls.
+- [Sparse Memory Model]({{ sparse.url | relative_url }}) — how Linux represents physical memory.
+- [Virtual File System]({{ vfs.url | relative_url }}) — the layer between system calls and filesystems.
+
+## Elsewhere
+
+- GitHub: [@phi-nguyendp](https://github.com/phi-nguyendp)
+- Email: [phind.uet@gmail.com](mailto:phind.uet@gmail.com)
+- Facebook: [HopeVnn](https://www.facebook.com/HopeVnn)
+- Instagram: [@rio094](https://www.instagram.com/rio094/)
+
+> The older photo gallery from the previous About page will return here with
+> optimized, responsive images instead of multi-megabyte originals.

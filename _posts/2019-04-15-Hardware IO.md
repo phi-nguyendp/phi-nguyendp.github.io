@@ -1,9 +1,14 @@
 ---
 layout: post
+title: "Hardware I/O"
 
 category: Linux device driver
 
 comments: true
+description: "Việc điều khiển các thiết bị đọc ghi ngoại vi thông thường sẽ bao gồm việc đọc và ghi vào các thanh ghi của các thiết bị đó. Các thanh ghi này thường được gọi là I/O ports ."
+tags: [Linux, Hardware I/O, MMIO]
+lang: vi
+featured: false
 ---
 
 Việc điều khiển các thiết bị đọc ghi ngoại vi thông thường sẽ bao gồm việc đọc và ghi vào các thanh ghi của các thiết bị đó. Các thanh ghi này thường được gọi là <code>I/O ports</code>. 

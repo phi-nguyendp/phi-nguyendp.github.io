@@ -1,0 +1,31 @@
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="{{ '/' | relative_url }}" aria-label="{{ site.title }} home">
+      <img src="{{ site.logo | relative_url }}" alt="" width="38" height="38">
+      <span>
+        <strong>{{ site.title }}</strong>
+        <small>{{ site.author.name }}</small>
+      </span>
+    </a>
+
+    <button class="icon-button nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Open navigation">
+      <span aria-hidden="true">☰</span>
+    </button>
+
+    <nav id="site-nav" class="site-nav" aria-label="Primary">
+      <a href="{{ '/' | relative_url }}"{% if page.url == '/' %} aria-current="page"{% endif %}>Writing</a>
+      <a href="{{ '/archive/' | relative_url }}"{% if page.url == '/archive/' %} aria-current="page"{% endif %}>Archive</a>
+      <a href="{{ '/categories/' | relative_url }}"{% if page.url == '/categories/' %} aria-current="page"{% endif %}>Topics</a>
+      <a href="{{ '/about/' | relative_url }}"{% if page.url == '/about/' %} aria-current="page"{% endif %}>About</a>
+      <a href="{{ '/search/' | relative_url }}"{% if page.url == '/search/' %} aria-current="page"{% endif %}>Search</a>
+      <a href="{{ '/feed.xml' | relative_url }}">RSS</a>
+      <button class="language-toggle" type="button" role="switch" aria-checked="false" aria-label="Show English articles" title="Show English articles">
+        <span class="language-toggle-label">EN</span>
+        <span class="language-toggle-track" aria-hidden="true"><span class="language-toggle-thumb"></span></span>
+      </button>
+      <button class="icon-button theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">
+        <span class="theme-icon" aria-hidden="true">☾</span>
+      </button>
+    </nav>
+  </div>
+</header>

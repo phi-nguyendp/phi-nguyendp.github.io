@@ -1,9 +1,14 @@
 ---
 layout: post
+title: "Memory Allocation"
 
 category: Linux device driver
 
 comments: true
+description: "Trong phần giải thích các flag ở trên, có đề cập đến Memory zone, vậy mem zone là gì? Trong linux kernel có ít nhất 3 mem zone: DMA, normal và high memory. Thông thường việc cấp phát…"
+tags: [Linux, Memory, kmalloc]
+lang: vi
+featured: false
 ---
 
 ## 1 Bộ nhớ vật lý và bộ nhớ ảo.

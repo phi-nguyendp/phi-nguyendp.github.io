@@ -1,9 +1,14 @@
 ---
 layout: post
+title: "Mutex, Completions, Spinlock"
 
 category: Linux device driver
 
 comments: true
+description: "Linux kernel là hệ điều hành đa nhiệm với nhiều luồng thực thi chia sẻ dữ liệu dùng chung, nên việc đồng bộ hóa để tránh truy cập đồng thời là hết sức cần thiết."
+tags: [Linux, Mutex, Spinlock, Synchronization]
+lang: vi
+featured: false
 ---
 ## 1. Đồng bộ hóa trong Linux kernel.
 Linux kernel là một hệ điều hành đa nhiệm, nó tồn tại các luồng thực thi chia sẻ dữ liệu dùng chung với nhau, do đó việc đảm bảo các tài nguyên này không bị truy cập đồng thời từ nhiều tiến trình hay đồng bộ hóa tiến trình là hết sức cần thiết. 

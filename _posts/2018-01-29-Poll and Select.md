@@ -1,9 +1,14 @@
 ---
 layout: post
+title: "Poll and Select"
 
 category: Linux device driver
 
 comments: true
+description: "Driver method được gọi mỗi khi một user-app thực hiện lời gọi đến một trong các system call poll, select, epoll trên một file descriptor được liên kết với driver. Nhiệm vụ của driver…"
+tags: [Linux, poll, select, Device driver]
+lang: vi
+featured: false
 ---
 
 
